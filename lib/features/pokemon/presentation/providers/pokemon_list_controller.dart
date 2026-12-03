@@ -14,6 +14,7 @@ class PokemonListState {
     required this.hasMore,
     this.isLoadingMore = false,
     this.failure,
+    this.loadedAt,
   });
 
   final List<Pokemon> pokemons;
@@ -21,11 +22,13 @@ class PokemonListState {
   final bool hasMore;
   final bool isLoadingMore;
   final Failure? failure;
+  final DateTime? loadedAt; // Null si los datos vienen de la bd
 }
 
 class PokemonListController extends AsyncNotifier<PokemonListState> {
   @override
   Future<PokemonListState> build() async {
+    // Al perder o recuperar la conexión, la lista se carga desde el principio.
     ref.watch(
       connectionMonitorProvider.select((s) => s == ConnectionStatus.online),
     );
@@ -40,6 +43,7 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
       fromApi: page.fromApi,
       hasMore: page.hasMore,
       failure: page.failure,
+      loadedAt: page.fromApi ? DateTime.now() : null,
     );
   }
 
@@ -54,6 +58,7 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
         fromApi: current.fromApi,
         hasMore: current.hasMore,
         isLoadingMore: true,
+        loadedAt: current.loadedAt,
       ),
     );
 
@@ -66,13 +71,13 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
 
     state = AsyncData(
       PokemonListState(
-        // Si la API falló, llegó todo lo de la base: se reemplaza la lista.
         pokemons: page.fromApi
             ? [...current.pokemons, ...page.pokemons]
             : page.pokemons,
         fromApi: page.fromApi,
         hasMore: page.hasMore,
         failure: page.failure,
+        loadedAt: page.fromApi ? current.loadedAt : null,
       ),
     );
   }
@@ -86,6 +91,6 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
 }
 
 final pokemonListControllerProvider =
-    AsyncNotifierProvider<PokemonListController, PokemonListState>(
-      PokemonListController.new,
-    );
+AsyncNotifierProvider<PokemonListController, PokemonListState>(
+  PokemonListController.new,
+);

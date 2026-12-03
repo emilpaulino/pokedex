@@ -6,6 +6,7 @@ import '../../core/connectivity/connection_monitor.dart';
 import '../../core/connectivity/connection_status.dart';
 import '../../core/network/api_outage_simulation.dart';
 import '../../features/pokemon/presentation/providers/catalog_sync_provider.dart';
+import '../../features/pokemon/presentation/providers/pokemon_list_controller.dart';
 import '../../features/pokemon/presentation/providers/pokemon_list_provider.dart';
 import '../theme.dart';
 
@@ -85,9 +86,11 @@ class _StatusSheet extends ConsumerWidget {
     final status = ref.watch(connectionMonitorProvider);
     final isSyncing = ref.watch(catalogSyncProvider).isSyncing;
     final lastSync = ref.watch(lastSyncProvider).value;
+    final list = ref.watch(pokemonListControllerProvider).value;
 
     final look = _lookFor(status, isSyncing);
-    final description = _describe(status, isSyncing, lastSync);
+    final connection = _describeConnection(status);
+    final origin = _describeOrigin(list, lastSync);
 
     return SafeArea(
       child: Padding(
@@ -107,7 +110,10 @@ class _StatusSheet extends ConsumerWidget {
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 4),
-                  Text(description),
+                  if (connection != null) Text(connection),
+                  Text(origin),
+                  if (isSyncing)
+                    const Text('Descargando el catálogo en segundo plano.'),
                 ],
               ),
             ),
@@ -160,25 +166,28 @@ _IndicatorLook _lookFor(ConnectionStatus status, bool isSyncing) {
   };
 }
 
-// Descripción del estatus de conexión
-String _describe(ConnectionStatus status, bool isSyncing, DateTime? lastSync) {
-  if (isSyncing) {
-    return 'Descargando los datos más recientes.';
-  }
-
-  final when = lastSync == null ? null : _formatTime(lastSync);
-
+/// Qué pasa con la conexión. En línea no hace falta decir nada más.
+String? _describeConnection(ConnectionStatus status) {
   return switch (status) {
-    ConnectionStatus.online =>
-      when == null ? 'Datos actualizados.' : 'Datos actualizados $when.',
-    ConnectionStatus.offline =>
-      when == null
-          ? 'Todavía no hay datos guardados.'
-          : 'Mostrando datos guardados, actualizados $when.',
-    ConnectionStatus.serviceUnavailable =>
-      'El servidor no responde. Mostrando datos guardados.',
+    ConnectionStatus.online => null,
+    ConnectionStatus.offline => 'No hay conexión a Internet.',
+    ConnectionStatus.serviceUnavailable => 'El servidor de PokeAPI no responde.',
     ConnectionStatus.checking => 'Comprobando la conexión…',
   };
+}
+
+/// De dónde vienen los datos que se ven y de qué hora son (IND-04).
+String _describeOrigin(PokemonListState? list, DateTime? lastSync) {
+  if (list == null) return 'Cargando la lista…';
+
+  final loadedAt = list.loadedAt;
+  if (list.fromApi && loadedAt != null) {
+    return 'Mostrando datos de PokeAPI, cargados ${_formatTime(loadedAt)}.';
+  }
+
+  if (list.pokemons.isEmpty) return 'Todavía no hay datos guardados.';
+  if (lastSync == null) return 'Mostrando datos guardados.';
+  return 'Mostrando datos guardados, actualizados ${_formatTime(lastSync)}.';
 }
 
 String _formatTime(DateTime time) {
