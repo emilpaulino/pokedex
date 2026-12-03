@@ -6,6 +6,7 @@ import '../../../../app/widgets/connection_indicator.dart';
 import '../../domain/entities/pokemon.dart';
 import '../providers/catalog_sync_provider.dart';
 import '../providers/pokemon_list_controller.dart';
+import '../providers/search_text_provider.dart';
 import '../widgets/pokemon_card.dart';
 
 class PokemonListPage extends ConsumerWidget {
@@ -15,6 +16,7 @@ class PokemonListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final list = ref.watch(pokemonListControllerProvider);
     final sync = ref.watch(catalogSyncProvider);
+    final searchText = ref.watch(searchTextProvider);
 
     // Recarga la lista desde el principio y sincroniza el catálogo.
     Future<void> refresh() {
@@ -46,6 +48,8 @@ class PokemonListPage extends ConsumerWidget {
           children: [
             // Barra de búsqueda
             TextField(
+              onChanged: (text) =>
+                  ref.read(searchTextProvider.notifier).onChanged(text),
               decoration: InputDecoration(
                 hintText: 'Buscar Pokémon',
                 prefixIcon: const Icon(Icons.search),
@@ -77,6 +81,16 @@ class PokemonListPage extends ConsumerWidget {
                     );
                   }
 
+                  // Si hay búsqueda y ningún Pokémon coincide.
+                  if (searchText.isNotEmpty) {
+                    return const _MessageState(
+                      icon: Icons.search_off,
+                      message:
+                      'No se encontró ningún Pokémon.\n'
+                          'Prueba con otro nombre o número.',
+                    );
+                  }
+
                   // Si no hay Pokémon y se están descargando.
                   if (sync.isSyncing) {
                     return const _LoadingState(
@@ -91,7 +105,7 @@ class PokemonListPage extends ConsumerWidget {
                         ? Icons.catching_pokemon
                         : Icons.cloud_off,
                     message:
-                        failure?.message ??
+                    failure?.message ??
                         'Aún no hay Pokémon guardados. '
                             'Conéctate a Internet y toca Reintentar.',
                     onRetry: refresh,
@@ -150,7 +164,7 @@ class _PokemonList extends StatelessWidget {
             return PokemonCard(
               pokemon: pokemon,
               color:
-                  pokemonTypeColors[pokemon.primaryType?.name] ??
+              pokemonTypeColors[pokemon.primaryType?.name] ??
                   cardFallbackColor,
             );
           },
@@ -204,18 +218,18 @@ class _LoadingState extends StatelessWidget {
 }
 
 class _MessageState extends StatelessWidget {
-  const _MessageState({
-    required this.icon,
-    required this.message,
-    required this.onRetry,
-  });
+  const _MessageState({required this.icon, required this.message, this.onRetry});
 
   final IconData icon;
   final String message;
-  final VoidCallback onRetry;
+
+  /// Si es null, no se muestra el botón «Reintentar».
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
+    final retry = onRetry;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -229,12 +243,14 @@ class _MessageState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey),
             ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
-            ),
+            if (retry != null) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: retry,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
           ],
         ),
       ),

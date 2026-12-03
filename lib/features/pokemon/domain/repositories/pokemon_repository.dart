@@ -1,6 +1,15 @@
 import '../../../../core/error/failures.dart';
 import '../entities/pokemon.dart';
 
+/// Lo que la lista le pide al repositorio. Por ahora el texto de búsqueda;
+/// en T23 se agregan los filtros y el orden.
+class PokemonQuery {
+  const PokemonQuery({this.text = ''});
+
+  /// Nombre o número escrito en el buscador. Vacío significa «todos».
+  final String text;
+}
+
 /// Lo que devuelve el repositorio cuando la lista pide Pokémon.
 class PokemonPage {
   const PokemonPage({
@@ -24,9 +33,13 @@ class PokemonPage {
 }
 
 abstract class PokemonRepository {
-  /// Una página de la lista. Con Internet viene de la API y se guarda en la
-  /// base de datos; sin Internet, o si la API falla, viene de la base de datos.
-  Future<PokemonPage> getPokemonPage({required int offset});
+  /// Una página de la lista que cumple la búsqueda. Con Internet viene de la
+  /// API y se guarda en la base de datos; sin Internet, o si la API falla,
+  /// viene de la base de datos.
+  Future<PokemonPage> getPokemonPage({
+    required int offset,
+    required PokemonQuery query,
+  });
 
   /// Hora de la última sincronización exitosa.
   Stream<DateTime?> watchLastSync();

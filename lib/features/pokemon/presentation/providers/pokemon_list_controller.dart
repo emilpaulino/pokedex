@@ -6,6 +6,7 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/repositories/pokemon_repository.dart';
 import 'pokemon_list_provider.dart';
+import 'search_text_provider.dart';
 
 class PokemonListState {
   const PokemonListState({
@@ -26,6 +27,9 @@ class PokemonListState {
 }
 
 class PokemonListController extends AsyncNotifier<PokemonListState> {
+  /// La búsqueda con la que se cargó la lista. loadMore pide más con la misma.
+  PokemonQuery _query = const PokemonQuery();
+
   @override
   Future<PokemonListState> build() async {
     // Al perder o recuperar la conexión, la lista se carga desde el principio.
@@ -33,9 +37,12 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
       connectionMonitorProvider.select((s) => s == ConnectionStatus.online),
     );
 
+    // Al cambiar la búsqueda, también.
+    _query = PokemonQuery(text: ref.watch(searchTextProvider));
+
     final page = await ref
         .read(pokemonRepositoryProvider)
-        .getPokemonPage(offset: 0);
+        .getPokemonPage(offset: 0, query: _query);
     _checkConnectionIfFailed(page);
 
     return PokemonListState(
@@ -64,13 +71,16 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
 
     final page = await ref
         .read(pokemonRepositoryProvider)
-        .getPokemonPage(offset: current.pokemons.length);
+        .getPokemonPage(offset: current.pokemons.length, query: _query);
 
+    // Si mientras tanto cambió la conexión o la búsqueda, la lista ya se
+    // volvió a cargar.
     if (!ref.mounted) return;
     _checkConnectionIfFailed(page);
 
     state = AsyncData(
       PokemonListState(
+        // Si la API falló, llegó todo lo de la base: se reemplaza la lista.
         pokemons: page.fromApi
             ? [...current.pokemons, ...page.pokemons]
             : page.pokemons,

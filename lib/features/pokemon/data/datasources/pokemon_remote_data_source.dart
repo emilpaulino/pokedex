@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// Oculta los errores de graphql para usar los nuestros
 import 'package:graphql/client.dart' hide NetworkException, ServerException;
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/graphql_client_provider.dart';
+import '../../domain/repositories/pokemon_repository.dart';
 import '../dtos/pokemon_dto.dart';
 import 'pokemon_queries.dart';
 
@@ -13,15 +15,17 @@ final _pageDocument = gql(fetchPokemonPageQuery);
 final _listDocument = gql(fetchPokemonListQuery);
 
 abstract class PokemonRemoteDataSource {
+  /// Todas las formas, para el sync.
   Future<List<PokemonDto>> fetchPokemonPage({
     required int limit,
     required int offset,
   });
 
-  /// Solo las formas normales, para la lista.
+  /// Solo las formas normales que cumplen la búsqueda, para la lista.
   Future<List<PokemonDto>> fetchPokemonList({
     required int limit,
     required int offset,
+    required PokemonQuery query,
   });
 }
 
@@ -47,15 +51,43 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   Future<List<PokemonDto>> fetchPokemonList({
     required int limit,
     required int offset,
+    required PokemonQuery query,
   }) {
     return _fetch(
       QueryOptions(
         document: _listDocument,
-        variables: {'limit': limit, 'offset': offset},
+        variables: {
+          'limit': limit,
+          'offset': offset,
+          'where': _listFilter(query),
+        },
       ),
     );
   }
 
+  /// Arma el filtro de GraphQL: solo formas normales y, si hay búsqueda,
+  /// por número de Pokédex o por nombre oficial en inglés.
+  static Map<String, dynamic> _listFilter(PokemonQuery query) {
+    final text = query.text;
+    final number = int.tryParse(text);
+
+    return {
+      'is_default': {'_eq': true},
+      if (number != null)
+        'id': {'_eq': number}
+      else if (text.isNotEmpty)
+        'pokemonspecy': {
+          'pokemonspeciesnames': {
+            'language': {
+              'name': {'_eq': 'en'},
+            },
+            'name': {'_ilike': '%$text%'},
+          },
+        },
+    };
+  }
+
+  /// Envía la consulta y traduce los errores a los nuestros.
   Future<List<PokemonDto>> _fetch(QueryOptions options) async {
     final QueryResult result;
 
@@ -102,7 +134,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
 }
 
 final pokemonRemoteDataSourceProvider = Provider<PokemonRemoteDataSource>((
-  ref,
-) {
+    ref,
+    ) {
   return PokemonRemoteDataSourceImpl(ref.watch(graphQLClientProvider));
 });

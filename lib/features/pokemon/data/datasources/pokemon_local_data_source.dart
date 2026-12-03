@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../domain/repositories/pokemon_repository.dart';
 import '../dtos/pokemon_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 
@@ -16,8 +17,9 @@ class PokemonWithTypes {
 }
 
 abstract class PokemonLocalDataSource {
-  /// Pokémon con sus tipos, ordenados por número.
-  Stream<List<PokemonWithTypes>> watchPokemons();
+  /// Formas normales con su especie y sus tipos que cumplen la búsqueda,
+  /// ordenadas por número. Se leen una vez.
+  Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search);
 
   /// Guarda una página de la API sin duplicar nada.
   Future<void> savePokemonPage(List<PokemonDto> page, DateTime syncedAt);
@@ -34,47 +36,56 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   final AppDatabase _db;
 
   @override
-  Stream<List<PokemonWithTypes>> watchPokemons() {
+  Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search) async {
+    // Solo formas normales y, si hay búsqueda, por número o por nombre.
+    Expression<bool> filter = _db.pokemons.isDefault.equals(true);
+    final number = int.tryParse(search.text);
+    if (number != null) {
+      filter = filter & _db.pokemonSpecies.nationalDexNumber.equals(number);
+    } else if (search.text.isNotEmpty) {
+      filter = filter & _db.pokemonSpecies.displayName.like('%${search.text}%');
+    }
+
     // Una sola consulta: forma normal + su especie + sus tipos.
     final query =
-        _db.select(_db.pokemons).join([
-            innerJoin(
-              _db.pokemonSpecies,
-              _db.pokemonSpecies.id.equalsExp(_db.pokemons.speciesId),
-            ),
-            leftOuterJoin(
-              _db.pokemonTypes,
-              _db.pokemonTypes.pokemonId.equalsExp(_db.pokemons.id),
-            ),
-            leftOuterJoin(
-              _db.types,
-              _db.types.id.equalsExp(_db.pokemonTypes.typeId),
-            ),
-          ])
-          ..where(_db.pokemons.isDefault.equals(true))
-          ..orderBy([
-            OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
-            OrderingTerm.asc(_db.pokemonTypes.slot),
-          ]);
+    _db.select(_db.pokemons).join([
+      innerJoin(
+        _db.pokemonSpecies,
+        _db.pokemonSpecies.id.equalsExp(_db.pokemons.speciesId),
+      ),
+      leftOuterJoin(
+        _db.pokemonTypes,
+        _db.pokemonTypes.pokemonId.equalsExp(_db.pokemons.id),
+      ),
+      leftOuterJoin(
+        _db.types,
+        _db.types.id.equalsExp(_db.pokemonTypes.typeId),
+      ),
+    ])
+      ..where(filter)
+      ..orderBy([
+        OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
+        OrderingTerm.asc(_db.pokemonTypes.slot),
+      ]);
 
-    return query.watch().map((rows) {
-      // Agrupa cada forma con todos sus tipos.
-      final result = <int, PokemonWithTypes>{};
+    final rows = await query.get();
 
-      for (final row in rows) {
-        final pokemon = row.readTable(_db.pokemons);
-        final species = row.readTable(_db.pokemonSpecies);
-        final type = row.readTableOrNull(_db.types);
+    // Agrupa cada forma con todos sus tipos.
+    final result = <int, PokemonWithTypes>{};
 
-        final entry = result.putIfAbsent(
-          pokemon.id,
-          () => PokemonWithTypes(pokemon, species, []),
-        );
-        if (type != null) entry.types.add(type);
-      }
+    for (final row in rows) {
+      final pokemon = row.readTable(_db.pokemons);
+      final species = row.readTable(_db.pokemonSpecies);
+      final type = row.readTableOrNull(_db.types);
 
-      return result.values.toList();
-    });
+      final entry = result.putIfAbsent(
+        pokemon.id,
+            () => PokemonWithTypes(pokemon, species, []),
+      );
+      if (type != null) entry.types.add(type);
+    }
+
+    return result.values.toList();
   }
 
   @override

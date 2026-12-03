@@ -11,8 +11,10 @@ import 'package:pokedex/core/connectivity/connection_status.dart';
 /// Repositorio falso: no usa Internet ni la base de datos.
 class FakePokemonRepository implements PokemonRepository {
   @override
-  Future<PokemonPage> getPokemonPage({required int offset}) async =>
-      const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
+  Future<PokemonPage> getPokemonPage({
+    required int offset,
+    required PokemonQuery query,
+  }) async => const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
 
   @override
   Future<Failure?> refresh() async => null;

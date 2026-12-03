@@ -27,7 +27,10 @@ class PokemonRepositoryImpl implements PokemonRepository {
   static const pageSize = 50;
 
   @override
-  Future<PokemonPage> getPokemonPage({required int offset}) async {
+  Future<PokemonPage> getPokemonPage({
+    required int offset,
+    required PokemonQuery query,
+  }) async {
     Failure? failure;
 
     if (_isOnline()) {
@@ -35,6 +38,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
         final dtos = await _remote.fetchPokemonList(
           limit: pageSize,
           offset: offset,
+          query: query,
         );
         await _saveLocally(dtos);
         debugPrint('[Lista] Página con offset $offset desde la API');
@@ -53,7 +57,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
       }
     }
 
-    final rows = await _local.watchPokemons().first;
+    final rows = await _local.getPokemons(query);
     debugPrint('[Lista] ${rows.length} Pokémon desde la base de datos');
 
     return PokemonPage(
