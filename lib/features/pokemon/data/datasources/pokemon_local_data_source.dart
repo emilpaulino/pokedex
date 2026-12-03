@@ -21,6 +21,18 @@ abstract class PokemonLocalDataSource {
   /// ordenadas por número. Se leen una vez.
   Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search);
 
+  /// Los tipos guardados, ordenados por id.
+  Future<List<TypeRow>> getTypes();
+
+  /// Las generaciones guardadas, sin repetir y de menor a mayor.
+  Future<List<int>> getGenerations();
+
+  /// La búsqueda, los filtros y el orden guardados la última vez.
+  Future<PokemonQuery> getSavedQuery();
+
+  /// Guarda la búsqueda, los filtros y el orden para la próxima vez.
+  Future<void> saveQuery(PokemonQuery query);
+
   /// Guarda una página de la API sin duplicar nada.
   Future<void> savePokemonPage(List<PokemonDto> page, DateTime syncedAt);
 
@@ -35,6 +47,12 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
   final AppDatabase _db;
 
+  // Claves de AppSettings para la lista. El prefijo «list.» las agrupa.
+  static const _searchKey = 'list.search';
+  static const _typeKey = 'list.typeId';
+  static const _generationKey = 'list.generationId';
+  static const _sortKey = 'list.sort';
+
   @override
   Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search) async {
     // Solo formas normales y, si hay búsqueda, por número o por nombre.
@@ -45,6 +63,28 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     } else if (search.text.isNotEmpty) {
       filter = filter & _db.pokemonSpecies.displayName.like('%${search.text}%');
     }
+
+    // Tipo: los Pokémon que lo tienen en cualquiera de sus dos espacios.
+    final typeId = search.typeId;
+    if (typeId != null) {
+      final withType = _db.selectOnly(_db.pokemonTypes)
+        ..addColumns([_db.pokemonTypes.pokemonId])
+        ..where(_db.pokemonTypes.typeId.equals(typeId));
+      filter = filter & _db.pokemons.id.isInQuery(withType);
+    }
+
+    // Generación de la especie.
+    final generationId = search.generationId;
+    if (generationId != null) {
+      filter = filter & _db.pokemonSpecies.generationId.equals(generationId);
+    }
+
+    // Orden elegido; el número siempre desempata.
+    final order = switch (search.sort) {
+      PokemonSort.number => <OrderingTerm>[],
+      PokemonSort.name => [OrderingTerm.asc(_db.pokemonSpecies.name)],
+      PokemonSort.total => [OrderingTerm.desc(_db.pokemons.baseStatTotal)],
+    };
 
     // Una sola consulta: forma normal + su especie + sus tipos.
     final query =
@@ -64,6 +104,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     ])
       ..where(filter)
       ..orderBy([
+        ...order,
         OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
         OrderingTerm.asc(_db.pokemonTypes.slot),
       ]);
@@ -86,6 +127,64 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     }
 
     return result.values.toList();
+  }
+
+  @override
+  Future<List<TypeRow>> getTypes() {
+    final query = _db.select(_db.types)
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    return query.get();
+  }
+
+  @override
+  Future<List<int>> getGenerations() async {
+    final generation = _db.pokemonSpecies.generationId;
+    final query = _db.selectOnly(_db.pokemonSpecies, distinct: true)
+      ..addColumns([generation])
+      ..where(generation.isNotNull())
+      ..orderBy([OrderingTerm.asc(generation)]);
+
+    final rows = await query.get();
+    return rows.map((row) => row.read(generation)!).toList();
+  }
+
+  @override
+  Future<PokemonQuery> getSavedQuery() async {
+    final query = _db.select(_db.appSettings)
+      ..where((t) => t.key.like('list.%'));
+    final rows = await query.get();
+    final values = {for (final row in rows) row.key: row.value};
+
+    return PokemonQuery(
+      text: values[_searchKey] ?? '',
+      typeId: int.tryParse(values[_typeKey] ?? ''),
+      generationId: int.tryParse(values[_generationKey] ?? ''),
+      sort:
+      PokemonSort.values.asNameMap()[values[_sortKey]] ??
+          PokemonSort.number,
+    );
+  }
+
+  @override
+  Future<void> saveQuery(PokemonQuery query) async {
+    try {
+      await _db.batch((batch) {
+        batch.insertAllOnConflictUpdate(_db.appSettings, [
+          AppSettingsCompanion.insert(key: _searchKey, value: query.text),
+          AppSettingsCompanion.insert(
+            key: _typeKey,
+            value: query.typeId?.toString() ?? '',
+          ),
+          AppSettingsCompanion.insert(
+            key: _generationKey,
+            value: query.generationId?.toString() ?? '',
+          ),
+          AppSettingsCompanion.insert(key: _sortKey, value: query.sort.name),
+        ]);
+      });
+    } catch (e) {
+      throw CacheException(e.toString());
+    }
   }
 
   @override

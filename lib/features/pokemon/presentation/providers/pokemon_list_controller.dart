@@ -5,6 +5,7 @@ import '../../../../core/connectivity/connection_status.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/repositories/pokemon_repository.dart';
+import 'pokemon_filters_provider.dart';
 import 'pokemon_list_provider.dart';
 import 'search_text_provider.dart';
 
@@ -37,8 +38,17 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
       connectionMonitorProvider.select((s) => s == ConnectionStatus.online),
     );
 
-    // Al cambiar la búsqueda, también.
-    _query = PokemonQuery(text: ref.watch(searchTextProvider));
+    // Al cambiar la búsqueda o los filtros, también.
+    final filters = ref.watch(pokemonFiltersProvider);
+    _query = PokemonQuery(
+      text: ref.watch(searchTextProvider),
+      typeId: filters.typeId,
+      generationId: filters.generationId,
+      sort: filters.sort,
+    );
+
+    // Se guarda para restaurarla al abrir la app, esto no debe retrasar la lista.
+    ref.read(pokemonRepositoryProvider).saveQuery(_query);
 
     final page = await ref
         .read(pokemonRepositoryProvider)
@@ -73,8 +83,8 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
         .read(pokemonRepositoryProvider)
         .getPokemonPage(offset: current.pokemons.length, query: _query);
 
-    // Si mientras tanto cambió la conexión o la búsqueda, la lista ya se
-    // volvió a cargar.
+    // Si mientras tanto cambió la conexión, la búsqueda o los filtros, la
+    // lista ya se volvió a cargar.
     if (!ref.mounted) return;
     _checkConnectionIfFailed(page);
 

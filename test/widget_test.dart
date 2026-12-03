@@ -7,6 +7,7 @@ import 'package:pokedex/features/pokemon/domain/repositories/pokemon_repository.
 import 'package:pokedex/features/pokemon/presentation/providers/pokemon_list_provider.dart';
 import 'package:pokedex/core/connectivity/connection_monitor.dart';
 import 'package:pokedex/core/connectivity/connection_status.dart';
+import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 
 /// Repositorio falso: no usa Internet ni la base de datos.
 class FakePokemonRepository implements PokemonRepository {
@@ -17,10 +18,22 @@ class FakePokemonRepository implements PokemonRepository {
   }) async => const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
 
   @override
+  Future<List<PokemonType>> getTypes() async => const [];
+
+  @override
+  Future<List<int>> getGenerations() async => const [];
+
+  @override
   Future<Failure?> refresh() async => null;
 
   @override
   Stream<DateTime?> watchLastSync() => Stream.value(null);
+
+  @override
+  Future<PokemonQuery> getSavedQuery() async => const PokemonQuery();
+
+  @override
+  Future<void> saveQuery(PokemonQuery query) async {}
 }
 
 /// Monitor falso: siempre "en línea", sin consultar la red.

@@ -44,13 +44,13 @@ query FetchPokemonPage($limit: Int!, $offset: Int!) {
 ''';
 
 const fetchPokemonListQuery = r'''
-query FetchPokemonList($limit: Int!, $offset: Int!, $where: pokemon_bool_exp!) {
-  pokemon(
-    limit: $limit
-    offset: $offset
-    where: $where
-    order_by: {id: asc}
-  ) {
+query FetchPokemonList(
+  $limit: Int!
+  $offset: Int!
+  $where: pokemon_bool_exp!
+  $orderBy: [pokemon_order_by!]!
+) {
+  pokemon(limit: $limit, offset: $offset, where: $where, order_by: $orderBy) {
     id
     name
     is_default

@@ -9,6 +9,7 @@ import '../datasources/pokemon_remote_data_source.dart';
 import '../dtos/pokemon_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../sync/pokemon_catalog_sync.dart';
+import '../../domain/entities/pokemon_type.dart';
 
 class PokemonRepositoryImpl implements PokemonRepository {
   PokemonRepositoryImpl(
@@ -75,6 +76,35 @@ class PokemonRepositoryImpl implements PokemonRepository {
       await _local.savePokemonPage(dtos, DateTime.now());
     } on CacheException catch (error) {
       debugPrint('[Lista] No se pudo guardar la página: ${error.message}');
+    }
+  }
+
+  @override
+  Future<List<PokemonType>> getTypes() async {
+    final rows = await _local.getTypes();
+    return rows.map(toPokemonTypeEntity).toList();
+  }
+
+  @override
+  Future<List<int>> getGenerations() => _local.getGenerations();
+
+  @override
+  Future<PokemonQuery> getSavedQuery() async {
+    try {
+      return await _local.getSavedQuery();
+    } catch (error) {
+      // Si no se puede leer, la lista abre sin filtros en vez de fallar.
+      debugPrint('[Filtros] No se pudo leer lo guardado: $error');
+      return const PokemonQuery();
+    }
+  }
+
+  @override
+  Future<void> saveQuery(PokemonQuery query) async {
+    try {
+      await _local.saveQuery(query);
+    } on CacheException catch (error) {
+      debugPrint('[Filtros] No se pudo guardar: ${error.message}');
     }
   }
 

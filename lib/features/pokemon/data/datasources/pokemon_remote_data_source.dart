@@ -21,7 +21,8 @@ abstract class PokemonRemoteDataSource {
     required int offset,
   });
 
-  /// Solo las formas normales que cumplen la búsqueda, para la lista.
+  /// Solo las formas normales que cumplen la búsqueda y los filtros, en el
+  /// orden elegido, para la lista.
   Future<List<PokemonDto>> fetchPokemonList({
     required int limit,
     required int offset,
@@ -60,31 +61,81 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
           'limit': limit,
           'offset': offset,
           'where': _listFilter(query),
+          'orderBy': _listOrder(query.sort),
         },
       ),
     );
   }
 
-  /// Arma el filtro de GraphQL: solo formas normales y, si hay búsqueda,
-  /// por número de Pokédex o por nombre oficial en inglés.
+  /// Arma el filtro de GraphQL. Cada filtro es una condición de `_and`:
+  /// formas normales, búsqueda (número o nombre), tipo y generación.
   static Map<String, dynamic> _listFilter(PokemonQuery query) {
     final text = query.text;
     final number = int.tryParse(text);
+    final typeId = query.typeId;
+    final generationId = query.generationId;
 
     return {
-      'is_default': {'_eq': true},
-      if (number != null)
-        'id': {'_eq': number}
-      else if (text.isNotEmpty)
-        'pokemonspecy': {
-          'pokemonspeciesnames': {
-            'language': {
-              'name': {'_eq': 'en'},
+      '_and': [
+        {
+          'is_default': {'_eq': true},
+        },
+        if (number != null)
+          {
+            'id': {'_eq': number},
+          }
+        else if (text.isNotEmpty)
+          {
+            'pokemonspecy': {
+              'pokemonspeciesnames': {
+                'language': {
+                  'name': {'_eq': 'en'},
+                },
+                'name': {'_ilike': '%$text%'},
+              },
             },
-            'name': {'_ilike': '%$text%'},
+          },
+        if (typeId != null)
+          {
+            'pokemontypes': {
+              'type': {
+                'id': {'_eq': typeId},
+              },
+            },
+          },
+        if (generationId != null)
+          {
+            'pokemonspecy': {
+              'generation_id': {'_eq': generationId},
+            },
+          },
+      ],
+    };
+  }
+
+  /// Arma el orden de GraphQL. El id siempre desempata, para que las páginas
+  /// no repitan ni se salten Pokémon.
+  static List<Map<String, dynamic>> _listOrder(PokemonSort sort) {
+    final main = switch (sort) {
+      PokemonSort.number => <Map<String, dynamic>>[],
+      PokemonSort.name => [
+        {
+          'pokemonspecy': {'name': 'asc'},
+        },
+      ],
+      PokemonSort.total => [
+        {
+          'pokemonstats_aggregate': {
+            'sum': {'base_stat': 'desc'},
           },
         },
+      ],
     };
+
+    return [
+      ...main,
+      {'id': 'asc'},
+    ];
   }
 
   /// Envía la consulta y traduce los errores a los nuestros.
