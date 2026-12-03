@@ -324,6 +324,7 @@ El interruptor está en `lib/core/network/api_outage_simulation.dart` y el clien
 
 - [ADR-001 — Drift como persistencia local](docs/adr/001-drift-persistencia-local.md)
 - [ADR-002 — Imágenes guardadas bajo demanda](docs/adr/002-imagenes-cache-bajo-demanda.md)
+- [ADR-003 — Fuente de los datos según la conexión](docs/adr/003-fuente-segun-conexion.md)
 
 ---
 
