@@ -5,7 +5,7 @@ import '../../../../app/theme.dart';
 import '../../../../app/widgets/connection_indicator.dart';
 import '../../domain/entities/pokemon.dart';
 import '../providers/catalog_sync_provider.dart';
-import '../providers/pokemon_list_provider.dart';
+import '../providers/pokemon_list_controller.dart';
 import '../widgets/pokemon_card.dart';
 
 class PokemonListPage extends ConsumerWidget {
@@ -13,8 +13,14 @@ class PokemonListPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pokemons = ref.watch(pokemonListProvider);
+    final list = ref.watch(pokemonListControllerProvider);
     final sync = ref.watch(catalogSyncProvider);
+
+    // Recarga la lista desde el principio y sincroniza el catálogo.
+    Future<void> refresh() {
+      ref.read(catalogSyncProvider.notifier).refresh();
+      return ref.refresh(pokemonListControllerProvider.future);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -55,42 +61,47 @@ class PokemonListPage extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             Expanded(
-              child: pokemons.when(
-                data: (list) {
-                  // Si hay Pokémon guardados: se muestra la lista.
-                  if (list.isNotEmpty) {
+              child: list.when(
+                // Mientras recarga, se sigue viendo la lista anterior.
+                skipLoadingOnReload: true,
+                data: (state) {
+                  // Si hay Pokémon: se muestra la lista.
+                  if (state.pokemons.isNotEmpty) {
                     return _PokemonList(
-                      pokemons: list,
-                      onRefresh: () =>
-                          ref.read(catalogSyncProvider.notifier).refresh(),
+                      pokemons: state.pokemons,
+                      hasMore: state.hasMore,
+                      onLoadMore: () => ref
+                          .read(pokemonListControllerProvider.notifier)
+                          .loadMore(),
+                      onRefresh: refresh,
                     );
                   }
 
-                  // Si No hay Pokémon y se están descargando.
+                  // Si no hay Pokémon y se están descargando.
                   if (sync.isSyncing) {
                     return const _LoadingState(
                       message: 'Descargando la Pokédex…',
                     );
                   }
 
-                  // Si no hay Pokémon error o vacío.
+                  // Si no hay Pokémon: error o vacío.
+                  final failure = state.failure ?? sync.failure;
                   return _MessageState(
-                    icon: sync.failure == null
+                    icon: failure == null
                         ? Icons.catching_pokemon
                         : Icons.cloud_off,
                     message:
-                        sync.failure?.message ??
+                        failure?.message ??
                         'Aún no hay Pokémon guardados. '
                             'Conéctate a Internet y toca Reintentar.',
-                    onRetry: () =>
-                        ref.read(catalogSyncProvider.notifier).refresh(),
+                    onRetry: refresh,
                   );
                 },
                 loading: () => const _LoadingState(message: 'Cargando…'),
                 error: (error, stackTrace) => _MessageState(
                   icon: Icons.error_outline,
                   message: 'No se pudieron leer los Pokémon guardados.',
-                  onRetry: () => ref.invalidate(pokemonListProvider),
+                  onRetry: refresh,
                 ),
               ),
             ),
@@ -102,29 +113,71 @@ class PokemonListPage extends ConsumerWidget {
 }
 
 class _PokemonList extends StatelessWidget {
-  const _PokemonList({required this.pokemons, required this.onRefresh});
+  const _PokemonList({
+    required this.pokemons,
+    required this.hasMore,
+    required this.onLoadMore,
+    required this.onRefresh,
+  });
 
   final List<Pokemon> pokemons;
+  final bool hasMore;
+  final VoidCallback onLoadMore;
   final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    // Deslizar hacia abajo sincroniza el catálogo.
+    // Deslizar hacia abajo recarga la lista y sincroniza el catálogo.
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: pokemons.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final pokemon = pokemons[index];
-          return PokemonCard(
-            pokemon: pokemon,
-            color:
-                pokemonTypeColors[pokemon.primaryType?.name] ??
-                cardFallbackColor,
-          );
+      // Al acercarse al final, pide la siguiente página.
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (hasMore && notification.metrics.extentAfter < 600) {
+            onLoadMore();
+          }
+          return false;
         },
+        child: ListView.separated(
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: pokemons.length + (hasMore ? 1 : 0),
+          separatorBuilder: (context, index) => const SizedBox(height: 10),
+          itemBuilder: (context, index) {
+            // El último elemento es el aviso de «Cargando más…».
+            if (index == pokemons.length) return const _LoadingMore();
+
+            final pokemon = pokemons[index];
+            return PokemonCard(
+              pokemon: pokemon,
+              color:
+                  pokemonTypeColors[pokemon.primaryType?.name] ??
+                  cardFallbackColor,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _LoadingMore extends StatelessWidget {
+  const _LoadingMore();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          SizedBox(width: 12),
+          Text('Cargando más…'),
+        ],
       ),
     );
   }

@@ -118,3 +118,19 @@ Pokemon toPokemonEntity(PokemonWithTypes data) {
 PokemonType toPokemonTypeEntity(TypeRow row) {
   return PokemonType(id: row.id, name: row.name);
 }
+
+Pokemon toPokemonEntityFromDto(PokemonDto dto) {
+  return Pokemon(
+    id: dto.id,
+    name: dto.name,
+    displayName: dto.species.displayName,
+    nationalDexNumber:
+        dto.species.id, // en PokeAPI el id de la especie es su número
+    height: dto.height / 10, // decímetros → metros
+    weight: dto.weight / 10, // hectogramos → kilogramos
+    artworkUrl: dto.artworkUrl ?? '',
+    types: dto.types
+        .map((t) => PokemonType(id: t.typeId, name: t.typeName))
+        .toList(),
+  );
+}

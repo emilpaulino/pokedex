@@ -42,3 +42,53 @@ query FetchPokemonPage($limit: Int!, $offset: Int!) {
   }
 }
 ''';
+
+const fetchPokemonListQuery = r'''
+query FetchPokemonList($limit: Int!, $offset: Int!) {
+  pokemon(
+    limit: $limit
+    offset: $offset
+    where: {is_default: {_eq: true}}
+    order_by: {id: asc}
+  ) {
+    id
+    name
+    is_default
+    height
+    weight
+    pokemonspecy {
+      id
+      name
+      generation_id
+      pokemonspeciesnames(where: {language: {name: {_eq: "en"}}}) {
+        name
+      }
+    }
+    pokemonstats {
+      base_stat
+      stat {
+        name
+      }
+    }
+    pokemonsprites {
+      artwork: sprites(path: "other.official-artwork.front_default")
+      shiny: sprites(path: "other.official-artwork.front_shiny")
+      sprite: sprites(path: "front_default")
+    }
+    pokemontypes(order_by: {slot: asc}) {
+      slot
+      type {
+        id
+        name
+      }
+    }
+    pokemonabilities {
+      is_hidden
+      ability {
+        id
+        name
+      }
+    }
+  }
+}
+''';

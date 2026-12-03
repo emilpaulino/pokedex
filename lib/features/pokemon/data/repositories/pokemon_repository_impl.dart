@@ -1,21 +1,77 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/error/error_mapper.dart';
+import '../../../../core/error/exceptions.dart';
 import '../../../../core/error/failures.dart';
-import '../../domain/entities/pokemon.dart';
 import '../../domain/repositories/pokemon_repository.dart';
 import '../datasources/pokemon_local_data_source.dart';
+import '../datasources/pokemon_remote_data_source.dart';
+import '../dtos/pokemon_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../sync/pokemon_catalog_sync.dart';
 
 class PokemonRepositoryImpl implements PokemonRepository {
-  PokemonRepositoryImpl(this._local, this._sync);
+  PokemonRepositoryImpl(
+    this._local,
+    this._remote,
+    this._sync, {
+    required this._isOnline,
+  });
 
   final PokemonLocalDataSource _local;
+  final PokemonRemoteDataSource _remote;
   final PokemonCatalogSync _sync;
+  final bool Function() _isOnline;
+
+  /// Cuántos Pokémon se piden a la API en cada página.
+  static const pageSize = 50;
 
   @override
-  Stream<List<Pokemon>> watchPokemons() {
-    return _local.watchPokemons().map(
-      (rows) => rows.map(toPokemonEntity).toList(),
+  Future<PokemonPage> getPokemonPage({required int offset}) async {
+    Failure? failure;
+
+    if (_isOnline()) {
+      try {
+        final dtos = await _remote.fetchPokemonList(
+          limit: pageSize,
+          offset: offset,
+        );
+        await _saveLocally(dtos);
+        debugPrint('[Lista] Página con offset $offset desde la API');
+
+        return PokemonPage(
+          pokemons: dtos.map(toPokemonEntityFromDto).toList(),
+          fromApi: true,
+          hasMore: dtos.length == pageSize,
+        );
+      } catch (error) {
+        failure = toFailure(error);
+        debugPrint(
+          '[Lista] La API falló (${error.runtimeType}). '
+          'Se lee la base de datos',
+        );
+      }
+    }
+
+    final rows = await _local.watchPokemons().first;
+    debugPrint('[Lista] ${rows.length} Pokémon desde la base de datos');
+
+    return PokemonPage(
+      pokemons: rows.map(toPokemonEntity).toList(),
+      fromApi: false,
+      hasMore: false,
+      failure: failure,
     );
+  }
+
+  /// Guarda en la base lo que llegó de la API, para usarlo sin Internet.
+  /// Si no se puede guardar, igual se muestra lo que llegó de la API.
+  Future<void> _saveLocally(List<PokemonDto> dtos) async {
+    try {
+      await _local.savePokemonPage(dtos, DateTime.now());
+    } on CacheException catch (error) {
+      debugPrint('[Lista] No se pudo guardar la página: ${error.message}');
+    }
   }
 
   @override

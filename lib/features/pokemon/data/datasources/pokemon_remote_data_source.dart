@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// Oculta los errores de graphql para usar los nuestros
 import 'package:graphql/client.dart' hide NetworkException, ServerException;
 
 import '../../../../core/error/exceptions.dart';
@@ -11,9 +10,16 @@ import 'pokemon_queries.dart';
 
 const requestTimeout = Duration(seconds: 30);
 final _pageDocument = gql(fetchPokemonPageQuery);
+final _listDocument = gql(fetchPokemonListQuery);
 
 abstract class PokemonRemoteDataSource {
   Future<List<PokemonDto>> fetchPokemonPage({
+    required int limit,
+    required int offset,
+  });
+
+  /// Solo las formas normales, para la lista.
+  Future<List<PokemonDto>> fetchPokemonList({
     required int limit,
     required int offset,
   });
@@ -28,18 +34,33 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   Future<List<PokemonDto>> fetchPokemonPage({
     required int limit,
     required int offset,
-  }) async {
+  }) {
+    return _fetch(
+      QueryOptions(
+        document: _pageDocument,
+        variables: {'limit': limit, 'offset': offset},
+      ),
+    );
+  }
+
+  @override
+  Future<List<PokemonDto>> fetchPokemonList({
+    required int limit,
+    required int offset,
+  }) {
+    return _fetch(
+      QueryOptions(
+        document: _listDocument,
+        variables: {'limit': limit, 'offset': offset},
+      ),
+    );
+  }
+
+  Future<List<PokemonDto>> _fetch(QueryOptions options) async {
     final QueryResult result;
 
     try {
-      result = await _client
-          .query(
-            QueryOptions(
-              document: _pageDocument,
-              variables: {'limit': limit, 'offset': offset},
-            ),
-          )
-          .timeout(requestTimeout);
+      result = await _client.query(options).timeout(requestTimeout);
     } on TimeoutException {
       throw const RequestTimeoutException();
     }
