@@ -92,3 +92,57 @@ query FetchPokemonList(
   }
 }
 ''';
+
+const fetchPokemonDetailQuery = r'''
+query FetchPokemonDetail($id: Int!) {
+  pokemon(where: {id: {_eq: $id}}) {
+    id
+    name
+    is_default
+    height
+    weight
+    pokemonspecy {
+      id
+      name
+      generation_id
+      pokemonspeciesnames(where: {language: {name: {_eq: "en"}}}) {
+        name
+      }
+      pokemonegggroups {
+        egggroup {
+          id
+          name
+        }
+      }
+    }
+    pokemonstats {
+      base_stat
+      stat {
+        name
+      }
+    }
+    pokemonsprites {
+      artwork: sprites(path: "other.official-artwork.front_default")
+      shiny: sprites(path: "other.official-artwork.front_shiny")
+      sprite: sprites(path: "front_default")
+    }
+    pokemontypes(order_by: {slot: asc}) {
+      slot
+      type {
+        id
+        name
+      }
+    }
+    pokemonabilities {
+      is_hidden
+      ability {
+        id
+        name
+        abilityeffecttexts(where: {language: {name: {_eq: "en"}}}) {
+          short_effect
+        }
+      }
+    }
+  }
+}
+''';

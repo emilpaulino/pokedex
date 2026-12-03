@@ -34,6 +34,10 @@ class FakePokemonRepository implements PokemonRepository {
 
   @override
   Future<void> saveQuery(PokemonQuery query) async {}
+
+  @override
+  Future<PokemonDetailResult> getPokemonDetail(int id) async =>
+      const PokemonDetailResult(detail: null, fromApi: false);
 }
 
 /// Monitor falso: siempre "en línea", sin consultar la red.

@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../dtos/pokemon_dto.dart';
+import '../dtos/pokemon_detail_dto.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_type.dart';
+import '../../domain/entities/pokemon_detail.dart';
 import '../datasources/pokemon_local_data_source.dart';
 
 PokemonSpeciesCompanion toSpeciesCompanion(
@@ -132,5 +134,89 @@ Pokemon toPokemonEntityFromDto(PokemonDto dto) {
     types: dto.types
         .map((t) => PokemonType(id: t.typeId, name: t.typeName))
         .toList(),
+  );
+}
+
+List<EggGroupsCompanion> toEggGroupCompanions(PokemonDetailDto dto) {
+  return dto.eggGroups
+      .map((g) => EggGroupsCompanion(id: Value(g.id), name: Value(g.name)))
+      .toList();
+}
+
+List<SpeciesEggGroupsCompanion> toSpeciesEggGroupCompanions(
+    PokemonDetailDto dto,
+    ) {
+  return dto.eggGroups
+      .map(
+        (g) => SpeciesEggGroupsCompanion(
+      speciesId: Value(dto.pokemon.species.id),
+      eggGroupId: Value(g.id),
+    ),
+  )
+      .toList();
+}
+
+PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
+  final pokemon = dto.pokemon;
+  final stats = pokemon.stats;
+
+  final abilities = [
+    for (final a in pokemon.abilities)
+      PokemonAbility(
+        name: a.abilityName,
+        isHidden: a.isHidden,
+        effect: dto.abilityEffects[a.abilityId],
+      ),
+  ];
+
+  return PokemonDetail(
+    pokemon: toPokemonEntityFromDto(pokemon),
+    shinyArtworkUrl: pokemon.shinyArtworkUrl,
+    spriteUrl: pokemon.spriteUrl,
+    stats: PokemonStats(
+      hp: stats.hp,
+      attack: stats.attack,
+      defense: stats.defense,
+      specialAttack: stats.specialAttack,
+      specialDefense: stats.specialDefense,
+      speed: stats.speed,
+      total: _baseStatTotal(stats),
+    ),
+    // Igual que en la base: primero las normales, después la oculta.
+    abilities: [
+      ...abilities.where((a) => !a.isHidden),
+      ...abilities.where((a) => a.isHidden),
+    ],
+    eggGroups: dto.eggGroups.map((g) => g.name).toList(),
+    isComplete: true,
+  );
+}
+
+PokemonDetail toPokemonDetailFromRows(PokemonDetailRows rows) {
+  final row = rows.pokemon;
+
+  return PokemonDetail(
+    pokemon: toPokemonEntity(PokemonWithTypes(row, rows.species, rows.types)),
+    shinyArtworkUrl: row.shinyArtworkUrl,
+    spriteUrl: row.spriteUrl,
+    stats: PokemonStats(
+      hp: row.hp,
+      attack: row.attack,
+      defense: row.defense,
+      specialAttack: row.specialAttack,
+      specialDefense: row.specialDefense,
+      speed: row.speed,
+      total: row.baseStatTotal,
+    ),
+    abilities: [
+      for (final a in rows.abilities)
+        PokemonAbility(
+          name: a.ability.name,
+          isHidden: a.isHidden,
+          effect: a.ability.effectSummary,
+        ),
+    ],
+    eggGroups: rows.eggGroups.map((g) => g.name).toList(),
+    isComplete: rows.isComplete,
   );
 }

@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/database_provider.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../../../core/sync/sync_status.dart';
 import '../../domain/repositories/pokemon_repository.dart';
+import '../dtos/pokemon_detail_dto.dart';
 import '../dtos/pokemon_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 
@@ -16,10 +18,42 @@ class PokemonWithTypes {
   final List<TypeRow> types;
 }
 
+/// Una habilidad con su marca de oculta para esta forma.
+class AbilityWithHidden {
+  AbilityWithHidden(this.ability, this.isHidden);
+
+  final AbilityRow ability;
+  final bool isHidden;
+}
+
+/// Lo que guarda la base sobre el detalle de una forma.
+class PokemonDetailRows {
+  PokemonDetailRows({
+    required this.pokemon,
+    required this.species,
+    required this.types,
+    required this.abilities,
+    required this.eggGroups,
+    required this.isComplete,
+  });
+
+  final PokemonRow pokemon;
+  final PokemonSpeciesRow species;
+  final List<TypeRow> types;
+  final List<AbilityWithHidden> abilities;
+  final List<EggGroupRow> eggGroups;
+
+  /// Si el detalle de esta forma ya se descargó alguna vez.
+  final bool isComplete;
+}
+
 abstract class PokemonLocalDataSource {
   /// Formas normales con su especie y sus tipos que cumplen la búsqueda,
   /// ordenadas por número. Se leen una vez.
   Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search);
+
+  /// El detalle de una forma. Null si la forma no está en la base.
+  Future<PokemonDetailRows?> getPokemonDetail(int id);
 
   /// Los tipos guardados, ordenados por id.
   Future<List<TypeRow>> getTypes();
@@ -35,6 +69,9 @@ abstract class PokemonLocalDataSource {
 
   /// Guarda una página de la API sin duplicar nada.
   Future<void> savePokemonPage(List<PokemonDto> page, DateTime syncedAt);
+
+  /// Guarda el detalle de una forma en una sola transacción.
+  Future<void> savePokemonDetail(PokemonDetailDto dto, DateTime syncedAt);
 
   /// Progreso del sync (por qué página va, cuándo terminó, etc)
   Future<SyncMetadataRow?> getSyncMetadata(String resourceKey);
@@ -52,6 +89,10 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   static const _typeKey = 'list.typeId';
   static const _generationKey = 'list.generationId';
   static const _sortKey = 'list.sort';
+
+  /// Clave de SyncMetadata que marca que el detalle de una forma ya se
+  /// descargó, y cuándo.
+  static String _detailKey(int id) => 'pokemon_detail:$id';
 
   @override
   Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search) async {
@@ -130,6 +171,73 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   }
 
   @override
+  Future<PokemonDetailRows?> getPokemonDetail(int id) async {
+    // La forma y su especie.
+    final mainQuery = _db.select(_db.pokemons).join([
+      innerJoin(
+        _db.pokemonSpecies,
+        _db.pokemonSpecies.id.equalsExp(_db.pokemons.speciesId),
+      ),
+    ])..where(_db.pokemons.id.equals(id));
+    final main = await mainQuery.getSingleOrNull();
+    if (main == null) return null;
+
+    final pokemon = main.readTable(_db.pokemons);
+    final species = main.readTable(_db.pokemonSpecies);
+
+    // Sus tipos, en orden.
+    final typesQuery =
+    _db.select(_db.pokemonTypes).join([
+      innerJoin(
+        _db.types,
+        _db.types.id.equalsExp(_db.pokemonTypes.typeId),
+      ),
+    ])
+      ..where(_db.pokemonTypes.pokemonId.equals(id))
+      ..orderBy([OrderingTerm.asc(_db.pokemonTypes.slot)]);
+    final typeRows = await typesQuery.get();
+
+    // Sus habilidades: primero las normales, después la oculta.
+    final abilitiesQuery =
+    _db.select(_db.pokemonAbilities).join([
+      innerJoin(
+        _db.abilities,
+        _db.abilities.id.equalsExp(_db.pokemonAbilities.abilityId),
+      ),
+    ])
+      ..where(_db.pokemonAbilities.pokemonId.equals(id))
+      ..orderBy([OrderingTerm.asc(_db.pokemonAbilities.isHidden)]);
+    final abilityRows = await abilitiesQuery.get();
+
+    // Los egg groups de su especie.
+    final eggGroupsQuery = _db.select(_db.speciesEggGroups).join([
+      innerJoin(
+        _db.eggGroups,
+        _db.eggGroups.id.equalsExp(_db.speciesEggGroups.eggGroupId),
+      ),
+    ])..where(_db.speciesEggGroups.speciesId.equals(species.id));
+    final eggGroupRows = await eggGroupsQuery.get();
+
+    // Si el detalle de esta forma ya se descargó alguna vez.
+    final downloaded = await getSyncMetadata(_detailKey(id));
+
+    return PokemonDetailRows(
+      pokemon: pokemon,
+      species: species,
+      types: [for (final row in typeRows) row.readTable(_db.types)],
+      abilities: [
+        for (final row in abilityRows)
+          AbilityWithHidden(
+            row.readTable(_db.abilities),
+            row.readTable(_db.pokemonAbilities).isHidden,
+          ),
+      ],
+      eggGroups: [for (final row in eggGroupRows) row.readTable(_db.eggGroups)],
+      isComplete: downloaded != null,
+    );
+  }
+
+  @override
   Future<List<TypeRow>> getTypes() {
     final query = _db.select(_db.types)
       ..orderBy([(t) => OrderingTerm.asc(t.id)]);
@@ -189,6 +297,69 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
   @override
   Future<void> savePokemonPage(List<PokemonDto> page, DateTime syncedAt) async {
+    try {
+      await _db.transaction(() async {
+        await _db.batch((batch) => _writePage(batch, page, syncedAt));
+      });
+    } catch (e) {
+      throw CacheException(e.toString());
+    }
+  }
+
+  @override
+  Future<void> savePokemonDetail(
+      PokemonDetailDto dto,
+      DateTime syncedAt,
+      ) async {
+    final pokemonId = dto.pokemon.id;
+    final speciesId = dto.pokemon.species.id;
+
+    try {
+      await _db.transaction(() async {
+        await _db.batch((batch) {
+          // La parte común con el catálogo: especie, forma, tipos y
+          // habilidades.
+          _writePage(batch, [dto.pokemon], syncedAt);
+
+          // El efecto de cada habilidad.
+          dto.abilityEffects.forEach((abilityId, effect) {
+            batch.update(
+              _db.abilities,
+              AbilitiesCompanion(effectSummary: Value(effect)),
+              where: (t) => t.id.equals(abilityId),
+            );
+          });
+
+          // Los egg groups de la especie: se reemplazan los que tenía.
+          batch.insertAllOnConflictUpdate(
+            _db.eggGroups,
+            toEggGroupCompanions(dto),
+          );
+          batch.deleteWhere(
+            _db.speciesEggGroups,
+                (t) => t.speciesId.equals(speciesId),
+          );
+          batch.insertAll(_db.speciesEggGroups, toSpeciesEggGroupCompanions(dto));
+
+          // La marca de que el detalle de esta forma ya se descargó.
+          batch.insertAllOnConflictUpdate(_db.syncMetadata, [
+            SyncMetadataCompanion(
+              resourceKey: Value(_detailKey(pokemonId)),
+              status: const Value(SyncStatus.success),
+              lastSuccessAt: Value(syncedAt),
+            ),
+          ]);
+        });
+      });
+    } catch (e) {
+      throw CacheException(e.toString());
+    }
+  }
+
+  /// Escribe en el batch una página de formas: especies, tipos y habilidades
+  /// (sin duplicar), las formas, y sus tipos y habilidades (reemplazados).
+  /// Lo usan el catálogo y el detalle.
+  void _writePage(Batch batch, List<PokemonDto> page, DateTime syncedAt) {
     final ids = page.map((dto) => dto.id).toList();
 
     final species = <int, PokemonSpeciesCompanion>{};
@@ -204,36 +375,22 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       }
     }
 
-    try {
-      await _db.transaction(() async {
-        await _db.batch((batch) {
-          batch.insertAllOnConflictUpdate(
-            _db.pokemonSpecies,
-            species.values.toList(),
-          );
-          batch.insertAllOnConflictUpdate(_db.types, types.values.toList());
-          batch.insertAllOnConflictUpdate(
-            _db.abilities,
-            abilities.values.toList(),
-          );
+    batch.insertAllOnConflictUpdate(
+      _db.pokemonSpecies,
+      species.values.toList(),
+    );
+    batch.insertAllOnConflictUpdate(_db.types, types.values.toList());
+    batch.insertAllOnConflictUpdate(_db.abilities, abilities.values.toList());
 
-          batch.insertAllOnConflictUpdate(_db.pokemons, [
-            for (final dto in page) toPokemonCompanion(dto, syncedAt),
-          ]);
+    batch.insertAllOnConflictUpdate(_db.pokemons, [
+      for (final dto in page) toPokemonCompanion(dto, syncedAt),
+    ]);
 
-          batch.deleteWhere(_db.pokemonTypes, (t) => t.pokemonId.isIn(ids));
-          batch.deleteWhere(_db.pokemonAbilities, (t) => t.pokemonId.isIn(ids));
-          for (final dto in page) {
-            batch.insertAll(_db.pokemonTypes, toPokemonTypeCompanions(dto));
-            batch.insertAll(
-              _db.pokemonAbilities,
-              toPokemonAbilityCompanions(dto),
-            );
-          }
-        });
-      });
-    } catch (e) {
-      throw CacheException(e.toString());
+    batch.deleteWhere(_db.pokemonTypes, (t) => t.pokemonId.isIn(ids));
+    batch.deleteWhere(_db.pokemonAbilities, (t) => t.pokemonId.isIn(ids));
+    for (final dto in page) {
+      batch.insertAll(_db.pokemonTypes, toPokemonTypeCompanions(dto));
+      batch.insertAll(_db.pokemonAbilities, toPokemonAbilityCompanions(dto));
     }
   }
 

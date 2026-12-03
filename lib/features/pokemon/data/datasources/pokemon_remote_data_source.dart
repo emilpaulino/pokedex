@@ -1,33 +1,33 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// Oculta los errores de graphql para usar los nuestros
 import 'package:graphql/client.dart' hide NetworkException, ServerException;
 
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/graphql_client_provider.dart';
 import '../../domain/repositories/pokemon_repository.dart';
+import '../dtos/pokemon_detail_dto.dart';
 import '../dtos/pokemon_dto.dart';
 import 'pokemon_queries.dart';
 
 const requestTimeout = Duration(seconds: 30);
 final _pageDocument = gql(fetchPokemonPageQuery);
 final _listDocument = gql(fetchPokemonListQuery);
+final _detailDocument = gql(fetchPokemonDetailQuery);
 
 abstract class PokemonRemoteDataSource {
-  /// Todas las formas, para el sync.
   Future<List<PokemonDto>> fetchPokemonPage({
     required int limit,
     required int offset,
   });
 
-  /// Solo las formas normales que cumplen la búsqueda y los filtros, en el
-  /// orden elegido, para la lista.
   Future<List<PokemonDto>> fetchPokemonList({
     required int limit,
     required int offset,
     required PokemonQuery query,
   });
+
+  Future<PokemonDetailDto> fetchPokemonDetail(int id);
 }
 
 class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
@@ -39,13 +39,14 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
   Future<List<PokemonDto>> fetchPokemonPage({
     required int limit,
     required int offset,
-  }) {
-    return _fetch(
+  }) async {
+    final rows = await _fetch(
       QueryOptions(
         document: _pageDocument,
         variables: {'limit': limit, 'offset': offset},
       ),
     );
+    return rows.map(PokemonDto.fromJson).toList();
   }
 
   @override
@@ -53,8 +54,8 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
     required int limit,
     required int offset,
     required PokemonQuery query,
-  }) {
-    return _fetch(
+  }) async {
+    final rows = await _fetch(
       QueryOptions(
         document: _listDocument,
         variables: {
@@ -65,10 +66,20 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
         },
       ),
     );
+    return rows.map(PokemonDto.fromJson).toList();
   }
 
-  /// Arma el filtro de GraphQL. Cada filtro es una condición de `_and`:
-  /// formas normales, búsqueda (número o nombre), tipo y generación.
+  @override
+  Future<PokemonDetailDto> fetchPokemonDetail(int id) async {
+    final rows = await _fetch(
+      QueryOptions(document: _detailDocument, variables: {'id': id}),
+    );
+    if (rows.isEmpty) {
+      throw ServerException('La API no tiene el Pokémon $id');
+    }
+    return PokemonDetailDto.fromJson(rows.first);
+  }
+
   static Map<String, dynamic> _listFilter(PokemonQuery query) {
     final text = query.text;
     final number = int.tryParse(text);
@@ -113,8 +124,6 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
     };
   }
 
-  /// Arma el orden de GraphQL. El id siempre desempata, para que las páginas
-  /// no repitan ni se salten Pokémon.
   static List<Map<String, dynamic>> _listOrder(PokemonSort sort) {
     final main = switch (sort) {
       PokemonSort.number => <Map<String, dynamic>>[],
@@ -138,8 +147,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
     ];
   }
 
-  /// Envía la consulta y traduce los errores a los nuestros.
-  Future<List<PokemonDto>> _fetch(QueryOptions options) async {
+  Future<List<Map<String, dynamic>>> _fetch(QueryOptions options) async {
     final QueryResult result;
 
     try {
@@ -178,9 +186,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
       throw const ServerException('La respuesta no trajo Pokémon');
     }
 
-    return list
-        .map((e) => PokemonDto.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return list.cast<Map<String, dynamic>>();
   }
 }
 

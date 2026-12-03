@@ -7,6 +7,7 @@ import '../../domain/repositories/pokemon_repository.dart';
 import '../datasources/pokemon_local_data_source.dart';
 import '../datasources/pokemon_remote_data_source.dart';
 import '../dtos/pokemon_dto.dart';
+import '../dtos/pokemon_detail_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../sync/pokemon_catalog_sync.dart';
 import '../../domain/entities/pokemon_type.dart';
@@ -80,6 +81,50 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   @override
+  Future<PokemonDetailResult> getPokemonDetail(int id) async {
+    Failure? failure;
+
+    if (_isOnline()) {
+      try {
+        final dto = await _remote.fetchPokemonDetail(id);
+        await _saveDetailLocally(dto);
+        debugPrint('[Detalle] Pokémon $id desde la API');
+
+        return PokemonDetailResult(
+          detail: toPokemonDetailFromDto(dto),
+          fromApi: true,
+        );
+      } catch (error) {
+        failure = toFailure(error);
+        debugPrint(
+          '[Detalle] La API falló (${error.runtimeType}). '
+              'Se lee la base de datos',
+        );
+      }
+    }
+
+    final rows = await _local.getPokemonDetail(id);
+    debugPrint(
+      '[Detalle] Pokémon $id desde la base de datos'
+          '${rows == null ? ' (no está guardado)' : ''}',
+    );
+
+    return PokemonDetailResult(
+      detail: rows == null ? null : toPokemonDetailFromRows(rows),
+      fromApi: false,
+      failure: failure,
+    );
+  }
+
+  Future<void> _saveDetailLocally(PokemonDetailDto dto) async {
+    try {
+      await _local.savePokemonDetail(dto, DateTime.now());
+    } on CacheException catch (error) {
+      debugPrint('[Detalle] No se pudo guardar: ${error.message}');
+    }
+  }
+
+  @override
   Future<List<PokemonType>> getTypes() async {
     final rows = await _local.getTypes();
     return rows.map(toPokemonTypeEntity).toList();
@@ -93,7 +138,6 @@ class PokemonRepositoryImpl implements PokemonRepository {
     try {
       return await _local.getSavedQuery();
     } catch (error) {
-      // Si no se puede leer, la lista abre sin filtros en vez de fallar.
       debugPrint('[Filtros] No se pudo leer lo guardado: $error');
       return const PokemonQuery();
     }

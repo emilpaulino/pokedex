@@ -11,7 +11,7 @@ import '../providers/pokemon_list_provider.dart';
 import '../providers/search_text_provider.dart';
 import '../widgets/pokemon_card.dart';
 import '../widgets/pokemon_filters_sheet.dart';
-
+import 'pokemon_detail_page.dart';
 import 'dart:math' as math;
 
 class PokemonListPage extends ConsumerWidget {
@@ -273,13 +273,21 @@ class _PokemonRow extends StatelessWidget {
         for (var i = 0; i < columns; i++) ...[
           if (i > 0) const SizedBox(width: 10),
           Expanded(
-            // La última fila puede tener menos tarjetas: el resto queda vacío.
             child: i < pokemons.length
                 ? PokemonCard(
               pokemon: pokemons[i],
               color:
               pokemonTypeColors[pokemons[i].primaryType?.name] ??
                   cardFallbackColor,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PokemonDetailPage(
+                    pokemonId: pokemons[i].id,
+                    preview: pokemons[i],
+                  ),
+                ),
+              ),
             )
                 : const SizedBox.shrink(),
           ),
