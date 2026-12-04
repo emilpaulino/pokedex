@@ -3,11 +3,7 @@ import '../entities/pokemon.dart';
 import '../entities/pokemon_type.dart';
 import '../entities/pokemon_detail.dart';
 
-enum PokemonSort {
-  number,
-  name,
-  total,
-}
+enum PokemonSort { number, name, total }
 
 class PokemonQuery {
   const PokemonQuery({
@@ -56,6 +52,11 @@ abstract class PokemonRepository {
   });
 
   Future<PokemonDetailResult> getPokemonDetail(int id);
+
+  /// Los Pokémon con esos ids (pueden ser formas), en el mismo orden de la
+  /// lista. Con Internet vienen de la API y se guardan; sin Internet o si la
+  /// API falla, de la base. Para los favoritos.
+  Future<PokemonPage> getPokemonsByIds(List<int> ids);
   Future<List<PokemonType>> getTypes();
   Future<List<int>> getGenerations();
   Future<PokemonQuery> getSavedQuery();

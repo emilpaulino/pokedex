@@ -34,6 +34,10 @@ abstract class PokemonRemoteDataSource {
   /// El detalle de una forma, con la descripción de sus habilidades y los
   /// egg groups de su especie.
   Future<PokemonDetailDto> fetchPokemonDetail(int id);
+
+  /// Las formas con esos ids (normales o no), ordenadas por id. Para los
+  /// favoritos.
+  Future<List<PokemonDto>> fetchPokemonsByIds(List<int> ids);
 }
 
 class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
@@ -92,6 +96,27 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
       throw ServerException('La API no tiene el Pokémon $id');
     }
     return PokemonDetailDto.fromJson(rows.first);
+  }
+
+  @override
+  Future<List<PokemonDto>> fetchPokemonsByIds(List<int> ids) async {
+    final rows = await _fetch(
+      QueryOptions(
+        document: _listDocument,
+        variables: {
+          'limit': ids.length,
+          'offset': 0,
+          'where': {
+            'id': {'_in': ids},
+          },
+          'orderBy': [
+            {'id': 'asc'},
+          ],
+          'languages': appLanguages,
+        },
+      ),
+    );
+    return rows.map(PokemonDto.fromJson).toList();
   }
 
   /// Arma el filtro de GraphQL. Cada filtro es una condición de `_and`:
@@ -211,7 +236,7 @@ class PokemonRemoteDataSourceImpl implements PokemonRemoteDataSource {
 }
 
 final pokemonRemoteDataSourceProvider = Provider<PokemonRemoteDataSource>((
-    ref,
-    ) {
+  ref,
+) {
   return PokemonRemoteDataSourceImpl(ref.watch(graphQLClientProvider));
 });

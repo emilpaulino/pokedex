@@ -53,6 +53,9 @@ const pokemonTypeColors = <String, Color>{
   'fairy': Color(0xFFEE99AC),
 };
 
+/// Color del corazón de favoritos
+const favoriteColor = Color(0xFFE53935);
+
 /// Colores del indicador de conexión
 const statusOnlineColor = Color(0xFF2E7D32); // verde
 const statusOfflineColor = Color(0xFF616161); // gris

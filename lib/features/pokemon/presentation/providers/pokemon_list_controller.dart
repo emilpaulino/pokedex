@@ -111,6 +111,6 @@ class PokemonListController extends AsyncNotifier<PokemonListState> {
 }
 
 final pokemonListControllerProvider =
-AsyncNotifierProvider<PokemonListController, PokemonListState>(
-  PokemonListController.new,
-);
+    AsyncNotifierProvider<PokemonListController, PokemonListState>(
+      PokemonListController.new,
+    );

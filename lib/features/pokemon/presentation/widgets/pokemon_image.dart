@@ -33,11 +33,8 @@ class PokemonImage extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2),
           ),
         ),
-        errorWidget: (context, url, error) => Icon(
-          Icons.catching_pokemon,
-          size: size / 2,
-          color: Colors.black26,
-        ),
+        errorWidget: (context, url, error) =>
+            Icon(Icons.catching_pokemon, size: size / 2, color: Colors.black26),
       ),
     );
 

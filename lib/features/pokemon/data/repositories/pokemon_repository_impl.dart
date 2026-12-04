@@ -10,6 +10,7 @@ import '../dtos/pokemon_dto.dart';
 import '../dtos/pokemon_detail_dto.dart';
 import '../mappers/pokemon_mapper.dart';
 import '../sync/pokemon_catalog_sync.dart';
+import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_type.dart';
 
 class PokemonRepositoryImpl implements PokemonRepository {
@@ -98,7 +99,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
         failure = toFailure(error);
         debugPrint(
           '[Detalle] La API falló (${error.runtimeType}). '
-              'Se lee la base de datos',
+          'Se lee la base de datos',
         );
       }
     }
@@ -106,7 +107,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
     final rows = await _local.getPokemonDetail(id);
     debugPrint(
       '[Detalle] Pokémon $id desde la base de datos'
-          '${rows == null ? ' (no está guardado)' : ''}',
+      '${rows == null ? ' (no está guardado)' : ''}',
     );
 
     return PokemonDetailResult(
@@ -114,6 +115,53 @@ class PokemonRepositoryImpl implements PokemonRepository {
       fromApi: false,
       failure: failure,
     );
+  }
+
+  @override
+  Future<PokemonPage> getPokemonsByIds(List<int> ids) async {
+    if (ids.isEmpty) {
+      return const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
+    }
+
+    Failure? failure;
+
+    if (_isOnline()) {
+      try {
+        final dtos = await _remote.fetchPokemonsByIds(ids);
+        await _saveLocally(dtos);
+        debugPrint('[Favoritos] ${dtos.length} Pokémon desde la API');
+
+        return PokemonPage(
+          pokemons: _inOrder(ids, dtos.map(toPokemonEntityFromDto)),
+          fromApi: true,
+          hasMore: false,
+        );
+      } catch (error) {
+        failure = toFailure(error);
+        debugPrint(
+          '[Favoritos] La API falló (${error.runtimeType}). '
+          'Se lee la base de datos',
+        );
+      }
+    }
+
+    final rows = await _local.getPokemonsByIds(ids);
+    debugPrint('[Favoritos] ${rows.length} Pokémon desde la base de datos');
+
+    return PokemonPage(
+      pokemons: _inOrder(ids, rows.map(toPokemonEntity)),
+      fromApi: false,
+      hasMore: false,
+      failure: failure,
+    );
+  }
+
+  /// Pone los Pokémon en el orden de [ids]. La API y la base los devuelven
+  /// por id; los favoritos van del más reciente al más antiguo.
+  static List<Pokemon> _inOrder(List<int> ids, Iterable<Pokemon> pokemons) {
+    final byId = {for (final pokemon in pokemons) pokemon.id: pokemon};
+    // `?` agrega el elemento solo si no es null (un id que no llegó).
+    return [for (final id in ids) ?byId[id]];
   }
 
   Future<void> _saveDetailLocally(PokemonDetailDto dto) async {

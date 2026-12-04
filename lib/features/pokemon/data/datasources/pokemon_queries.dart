@@ -74,7 +74,7 @@ fragment PokemonFields on pokemon {
   ...PokemonFormNames
 }
 ''' +
-        pokemonFormNamesFragment;
+    pokemonFormNamesFragment;
 
 const fetchPokemonPageQuery =
     r'''
@@ -84,7 +84,7 @@ query FetchPokemonPage($limit: Int!, $offset: Int!, $languages: [String!]!) {
   }
 }
 ''' +
-        pokemonFieldsFragment;
+    pokemonFieldsFragment;
 
 const fetchPokemonListQuery =
     r'''
@@ -100,7 +100,7 @@ query FetchPokemonList(
   }
 }
 ''' +
-        pokemonFieldsFragment;
+    pokemonFieldsFragment;
 
 /// El detalle: los campos comunes, las variedades de la especie (para el
 /// selector de formas), los egg groups y la descripción de cada habilidad.
@@ -146,4 +146,4 @@ query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
   }
 }
 ''' +
-        pokemonFieldsFragment;
+    pokemonFieldsFragment;

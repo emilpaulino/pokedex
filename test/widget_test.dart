@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,6 +9,8 @@ import 'package:pokedex/features/pokemon/presentation/providers/pokemon_list_pro
 import 'package:pokedex/core/connectivity/connection_monitor.dart';
 import 'package:pokedex/core/connectivity/connection_status.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
+import 'package:pokedex/features/favorites/domain/repositories/favorites_repository.dart';
+import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
 
 /// Repositorio falso: no usa Internet ni la base de datos.
 class FakePokemonRepository implements PokemonRepository {
@@ -38,6 +41,22 @@ class FakePokemonRepository implements PokemonRepository {
   @override
   Future<PokemonDetailResult> getPokemonDetail(int id) async =>
       const PokemonDetailResult(detail: null, fromApi: false);
+
+  @override
+  Future<PokemonPage> getPokemonsByIds(List<int> ids) async =>
+      const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
+}
+
+/// Favoritos falsos: siempre vacíos, sin base de datos.
+class FakeFavoritesRepository implements FavoritesRepository {
+  @override
+  Stream<List<int>> watchFavoriteIds() => Stream.value(const []);
+
+  @override
+  Future<void> add(int pokemonId) async {}
+
+  @override
+  Future<void> remove(int pokemonId) async {}
 }
 
 /// Monitor falso: siempre "en línea", sin consultar la red.
@@ -52,6 +71,9 @@ void main() {
       ProviderScope(
         overrides: [
           pokemonRepositoryProvider.overrideWithValue(FakePokemonRepository()),
+          favoritesRepositoryProvider.overrideWithValue(
+            FakeFavoritesRepository(),
+          ),
           connectionMonitorProvider.overrideWith(FakeConnectionMonitor.new),
         ],
         child: const PokedexApp(),
@@ -59,7 +81,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Pokédex'), findsOneWidget);
+    // «Pokédex» también es el nombre de la pestaña: se busca en la barra.
+    expect(find.widgetWithText(AppBar, 'Pokédex'), findsOneWidget);
     expect(find.textContaining('Aún no hay Pokémon guardados'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
   });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme.dart';
 import '../../../../app/widgets/connection_indicator.dart';
 import '../../../../core/l10n/app_language_provider.dart';
+import '../../../favorites/presentation/widgets/favorite_button.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../providers/pokemon_detail_provider.dart';
@@ -50,7 +51,8 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     final result = ref.watch(pokemonDetailProvider(_selectedId));
 
     // El detalle de la forma elegida; mientras carga, el de la anterior.
-    final detail = result.value?.detail ?? (result.isLoading ? _previous : null);
+    final detail =
+        result.value?.detail ?? (result.isLoading ? _previous : null);
 
     // Lo que llegó del detalle; mientras tanto, lo de la tarjeta.
     final pokemon = detail?.pokemon ?? widget.preview;
@@ -66,8 +68,12 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(pokemon?.displayName ?? ''),
-        actions: const [
-          Padding(
+        actions: [
+          // La forma que se está viendo. El detalle ya se descargó al
+          // abrirlo, así que no se vuelve a pedir al marcarlo.
+          if (detail != null)
+            FavoriteButton(pokemonId: detail.pokemon.id, downloadDetail: false),
+          const Padding(
             padding: EdgeInsets.only(right: 12),
             child: ConnectionIndicator(),
           ),
@@ -110,7 +116,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
             result.when(
               data: (_) => _Message(
                 text:
-                'Este Pokémon no está guardado. '
+                    'Este Pokémon no está guardado. '
                     'Conéctate a Internet para verlo.',
                 onRetry: retry,
               ),
@@ -193,7 +199,9 @@ class _HeaderState extends State<_Header> {
         Text(
           pokemon.displayName,
           textAlign: TextAlign.center,
-          style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
         ),
         if (formName != null)
           Text(
@@ -259,7 +267,7 @@ class _Sections extends StatelessWidget {
   Widget build(BuildContext context) {
     final color =
         pokemonTypeColors[detail.pokemon.primaryType?.name] ??
-            cardFallbackColor;
+        cardFallbackColor;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,9 +312,8 @@ class _Section extends StatelessWidget {
         children: [
           Text(
             title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
           child,
@@ -488,8 +495,8 @@ class _Info extends ConsumerWidget {
     final eggGroups = detail.eggGroups.isEmpty
         ? '—'
         : detail.eggGroups
-        .map((g) => localizedName(g.names, g.name, language))
-        .join(', ');
+              .map((g) => localizedName(g.names, g.name, language))
+              .join(', ');
 
     return Column(
       children: [
@@ -553,8 +560,8 @@ class _MissingDetailBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'Falta descargar el detalle de este Pokémon (descripciones de '
-                  'habilidades y grupos huevo). Se completa al abrirlo con '
-                  'Internet.',
+              'habilidades y grupos huevo). Se completa al abrirlo con '
+              'Internet.',
             ),
           ),
         ],

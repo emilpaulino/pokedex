@@ -20,7 +20,7 @@ class PokemonDetailDto {
 
     for (final item in json['pokemonabilities'] as List<dynamic>) {
       final ability =
-      (item as Map<String, dynamic>)['ability'] as Map<String, dynamic>;
+          (item as Map<String, dynamic>)['ability'] as Map<String, dynamic>;
       descriptions[ability['id'] as int] = parseLocalizedNames(
         ability['abilityflavortexts'] as List<dynamic>?,
         field: 'flavor_text',
@@ -31,9 +31,9 @@ class PokemonDetailDto {
     final eggGroups = (species['pokemonegggroups'] as List<dynamic>)
         .map(
           (e) => EggGroupDto.fromJson(
-        (e as Map<String, dynamic>)['egggroup'] as Map<String, dynamic>,
-      ),
-    )
+            (e as Map<String, dynamic>)['egggroup'] as Map<String, dynamic>,
+          ),
+        )
         .toList();
     final forms = (species['pokemons'] as List<dynamic>)
         .map((e) => PokemonFormDto.fromJson(e as Map<String, dynamic>))

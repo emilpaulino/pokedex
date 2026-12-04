@@ -139,11 +139,11 @@ Pokemon toPokemonEntityFromDto(PokemonDto dto) {
     types: dto.types
         .map(
           (t) => PokemonType(
-        id: t.typeId,
-        name: t.typeName,
-        names: LocalizedText(t.names),
-      ),
-    )
+            id: t.typeId,
+            name: t.typeName,
+            names: LocalizedText(t.names),
+          ),
+        )
         .toList(),
   );
 }
@@ -155,15 +155,15 @@ List<EggGroupsCompanion> toEggGroupCompanions(PokemonDetailDto dto) {
 }
 
 List<SpeciesEggGroupsCompanion> toSpeciesEggGroupCompanions(
-    PokemonDetailDto dto,
-    ) {
+  PokemonDetailDto dto,
+) {
   return dto.eggGroups
       .map(
         (g) => SpeciesEggGroupsCompanion(
-      speciesId: Value(dto.pokemon.species.id),
-      eggGroupId: Value(g.id),
-    ),
-  )
+          speciesId: Value(dto.pokemon.species.id),
+          eggGroupId: Value(g.id),
+        ),
+      )
       .toList();
 }
 

@@ -79,16 +79,16 @@ class PokemonFiltersNotifier extends Notifier<PokemonFilters> {
   void _update(PokemonFilters filters) {
     debugPrint(
       '[Filtros] tipo: ${filters.typeId}, '
-          'generación: ${filters.generationId}, orden: ${filters.sort.name}',
+      'generación: ${filters.generationId}, orden: ${filters.sort.name}',
     );
     state = filters;
   }
 }
 
 final pokemonFiltersProvider =
-NotifierProvider<PokemonFiltersNotifier, PokemonFilters>(
-  PokemonFiltersNotifier.new,
-);
+    NotifierProvider<PokemonFiltersNotifier, PokemonFilters>(
+      PokemonFiltersNotifier.new,
+    );
 
 /// Lo que se puede elegir en la hoja: los tipos y las generaciones guardados.
 class FilterOptions {

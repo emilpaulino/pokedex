@@ -114,7 +114,7 @@ class PokemonStatsDto {
     final values = <String, int>{
       for (final item in json.cast<Map<String, dynamic>>())
         (item['stat'] as Map<String, dynamic>)['name'] as String:
-        item['base_stat'] as int,
+            item['base_stat'] as int,
     };
 
     return PokemonStatsDto(
@@ -177,14 +177,14 @@ class PokemonAbilityDto {
 }
 
 Map<String, String> parseLocalizedNames(
-    List<dynamic>? json, {
-      String field = 'name',
-    }) {
+  List<dynamic>? json, {
+  String field = 'name',
+}) {
   final texts = <String, String>{};
   for (final item in json ?? const []) {
     final map = item as Map<String, dynamic>;
     final language =
-    (map['language'] as Map<String, dynamic>)['name'] as String;
+        (map['language'] as Map<String, dynamic>)['name'] as String;
     final text = (map[field] as String?)?.trim() ?? '';
     if (text.isEmpty) continue;
     texts.putIfAbsent(language, () => text);

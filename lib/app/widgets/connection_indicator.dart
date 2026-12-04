@@ -171,7 +171,8 @@ String? _describeConnection(ConnectionStatus status) {
   return switch (status) {
     ConnectionStatus.online => null,
     ConnectionStatus.offline => 'No hay conexión a Internet.',
-    ConnectionStatus.serviceUnavailable => 'El servidor de PokeAPI no responde.',
+    ConnectionStatus.serviceUnavailable =>
+      'El servidor de PokeAPI no responde.',
     ConnectionStatus.checking => 'Comprobando la conexión…',
   };
 }

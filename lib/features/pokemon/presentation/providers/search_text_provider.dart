@@ -28,10 +28,7 @@ class SearchTextNotifier extends Notifier<String> {
 
   /// Pone el texto guardado al abrir la app, sin esperar.
   void restore(String text) => state = text;
-
 }
-
-
 
 final searchTextProvider = NotifierProvider<SearchTextNotifier, String>(
   SearchTextNotifier.new,

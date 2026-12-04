@@ -23,9 +23,8 @@ class PokemonFiltersSheet extends ConsumerWidget {
     final types = options?.types ?? const <PokemonType>[];
     final generations = options?.generations ?? const <int>[];
 
-    final sectionStyle = Theme.of(
-      context,
-    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold);
+    final sectionStyle = Theme.of(context).textTheme.titleSmall
+        ?.copyWith(fontWeight: FontWeight.bold);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -74,9 +73,11 @@ class PokemonFiltersSheet extends ConsumerWidget {
                     FilterChip(
                       avatar: CircleAvatar(
                         backgroundColor:
-                        pokemonTypeColors[type.name] ?? cardFallbackColor,
+                            pokemonTypeColors[type.name] ?? cardFallbackColor,
                       ),
-                      label: Text(localizedName(type.names, type.name, language)),
+                      label: Text(
+                        localizedName(type.names, type.name, language),
+                      ),
                       selected: filters.typeId == type.id,
                       onSelected: (_) => notifier.toggleType(type.id),
                     ),

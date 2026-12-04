@@ -63,6 +63,10 @@ abstract class PokemonLocalDataSource {
   /// ordenadas por número. Se leen una vez.
   Future<List<PokemonWithTypes>> getPokemons(PokemonQuery search);
 
+  /// Las formas con esos ids (normales o no) con su especie y sus tipos,
+  /// ordenadas por id. Para los favoritos.
+  Future<List<PokemonWithTypes>> getPokemonsByIds(List<int> ids);
+
   /// El detalle de una forma. Null si la forma no está en la base.
   Future<PokemonDetailRows?> getPokemonDetail(int id);
 
@@ -138,28 +142,43 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       PokemonSort.total => [OrderingTerm.desc(_db.pokemons.baseStatTotal)],
     };
 
-    // Una sola consulta: forma normal + su especie + sus tipos.
+    return _pokemonsWithTypes(filter, [
+      ...order,
+      OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
+    ]);
+  }
+
+  @override
+  Future<List<PokemonWithTypes>> getPokemonsByIds(List<int> ids) {
+    return _pokemonsWithTypes(_db.pokemons.id.isIn(ids), [
+      OrderingTerm.asc(_db.pokemons.id),
+    ]);
+  }
+
+  /// Formas con su especie y sus tipos (con nombres) que cumplen [filter],
+  /// en el orden [order]. Una sola consulta con joins; los tipos de cada
+  /// forma se agrupan en Dart. La usan la lista y los favoritos.
+  Future<List<PokemonWithTypes>> _pokemonsWithTypes(
+    Expression<bool> filter,
+    List<OrderingTerm> order,
+  ) async {
     final query =
-    _db.select(_db.pokemons).join([
-      innerJoin(
-        _db.pokemonSpecies,
-        _db.pokemonSpecies.id.equalsExp(_db.pokemons.speciesId),
-      ),
-      leftOuterJoin(
-        _db.pokemonTypes,
-        _db.pokemonTypes.pokemonId.equalsExp(_db.pokemons.id),
-      ),
-      leftOuterJoin(
-        _db.types,
-        _db.types.id.equalsExp(_db.pokemonTypes.typeId),
-      ),
-    ])
-      ..where(filter)
-      ..orderBy([
-        ...order,
-        OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
-        OrderingTerm.asc(_db.pokemonTypes.slot),
-      ]);
+        _db.select(_db.pokemons).join([
+            innerJoin(
+              _db.pokemonSpecies,
+              _db.pokemonSpecies.id.equalsExp(_db.pokemons.speciesId),
+            ),
+            leftOuterJoin(
+              _db.pokemonTypes,
+              _db.pokemonTypes.pokemonId.equalsExp(_db.pokemons.id),
+            ),
+            leftOuterJoin(
+              _db.types,
+              _db.types.id.equalsExp(_db.pokemonTypes.typeId),
+            ),
+          ])
+          ..where(filter)
+          ..orderBy([...order, OrderingTerm.asc(_db.pokemonTypes.slot)]);
 
     final rows = await query.get();
     final typeNames = await _typeNames();
@@ -174,7 +193,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
       final entry = result.putIfAbsent(
         pokemon.id,
-            () => PokemonWithTypes(pokemon, species, []),
+        () => PokemonWithTypes(pokemon, species, []),
       );
       if (type != null) {
         entry.types.add(WithNames(type, typeNames[type.id] ?? const {}));
@@ -203,8 +222,8 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     final formsQuery = _db.select(_db.pokemons)
       ..where((t) => t.speciesId.equals(species.id))
       ..orderBy([
-            (t) => OrderingTerm.desc(t.isDefault),
-            (t) => OrderingTerm.asc(t.id),
+        (t) => OrderingTerm.desc(t.isDefault),
+        (t) => OrderingTerm.asc(t.id),
       ]);
     final forms = await formsQuery.get();
 
@@ -219,14 +238,14 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
     // Sus tipos, en orden, con sus nombres.
     final typesQuery =
-    _db.select(_db.pokemonTypes).join([
-      innerJoin(
-        _db.types,
-        _db.types.id.equalsExp(_db.pokemonTypes.typeId),
-      ),
-    ])
-      ..where(_db.pokemonTypes.pokemonId.equals(id))
-      ..orderBy([OrderingTerm.asc(_db.pokemonTypes.slot)]);
+        _db.select(_db.pokemonTypes).join([
+            innerJoin(
+              _db.types,
+              _db.types.id.equalsExp(_db.pokemonTypes.typeId),
+            ),
+          ])
+          ..where(_db.pokemonTypes.pokemonId.equals(id))
+          ..orderBy([OrderingTerm.asc(_db.pokemonTypes.slot)]);
     final types = [
       for (final row in await typesQuery.get()) row.readTable(_db.types),
     ];
@@ -234,14 +253,14 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
     // Sus habilidades: primero las normales, después la oculta.
     final abilitiesQuery =
-    _db.select(_db.pokemonAbilities).join([
-      innerJoin(
-        _db.abilities,
-        _db.abilities.id.equalsExp(_db.pokemonAbilities.abilityId),
-      ),
-    ])
-      ..where(_db.pokemonAbilities.pokemonId.equals(id))
-      ..orderBy([OrderingTerm.asc(_db.pokemonAbilities.isHidden)]);
+        _db.select(_db.pokemonAbilities).join([
+            innerJoin(
+              _db.abilities,
+              _db.abilities.id.equalsExp(_db.pokemonAbilities.abilityId),
+            ),
+          ])
+          ..where(_db.pokemonAbilities.pokemonId.equals(id))
+          ..orderBy([OrderingTerm.asc(_db.pokemonAbilities.isHidden)]);
     final abilityRows = await abilitiesQuery.get();
 
     // Los nombres y descripciones de esas habilidades, por id.
@@ -259,9 +278,8 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       if (description != null) {
         abilityDescriptions.putIfAbsent(
           text.abilityId,
-              () => {},
-        )[text.languageCode] =
-            description;
+          () => {},
+        )[text.languageCode] = description;
       }
     }
 
@@ -361,7 +379,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       typeId: int.tryParse(values[_typeKey] ?? ''),
       generationId: int.tryParse(values[_generationKey] ?? ''),
       sort:
-      PokemonSort.values.asNameMap()[values[_sortKey]] ??
+          PokemonSort.values.asNameMap()[values[_sortKey]] ??
           PokemonSort.number,
     );
   }
@@ -401,9 +419,9 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
 
   @override
   Future<void> savePokemonDetail(
-      PokemonDetailDto dto,
-      DateTime syncedAt,
-      ) async {
+    PokemonDetailDto dto,
+    DateTime syncedAt,
+  ) async {
     final pokemonId = dto.pokemon.id;
     final speciesId = dto.pokemon.species.id;
 
@@ -422,8 +440,8 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
                 _db.abilityNames,
                 AbilityNamesCompanion(description: Value(description)),
                 where: (t) =>
-                t.abilityId.equals(abilityId) &
-                t.languageCode.equals(languageCode),
+                    t.abilityId.equals(abilityId) &
+                    t.languageCode.equals(languageCode),
               );
             });
           });
@@ -440,9 +458,12 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
           );
           batch.deleteWhere(
             _db.speciesEggGroups,
-                (t) => t.speciesId.equals(speciesId),
+            (t) => t.speciesId.equals(speciesId),
           );
-          batch.insertAll(_db.speciesEggGroups, toSpeciesEggGroupCompanions(dto));
+          batch.insertAll(
+            _db.speciesEggGroups,
+            toSpeciesEggGroupCompanions(dto),
+          );
 
           // La marca de que el detalle de esta forma ya se descargó.
           batch.insertAllOnConflictUpdate(_db.syncMetadata, [
@@ -458,7 +479,6 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       throw CacheException(e.toString());
     }
   }
-
 
   /// Escribe en el batch una página de formas: especies, tipos y habilidades
   /// con sus nombres, las formas, y sus tipos, habilidades y

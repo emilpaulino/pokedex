@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/pokemon/presentation/pages/pokemon_list_page.dart';
 import '../features/pokemon/presentation/providers/catalog_sync_policy_provider.dart';
+import 'home_page.dart';
 import 'theme.dart';
 
 class PokedexApp extends ConsumerWidget {
@@ -16,7 +16,7 @@ class PokedexApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Pokédex',
       theme: buildAppTheme(),
-      home: const PokemonListPage(),
+      home: const HomePage(),
       debugShowCheckedModeBanner: false,
     );
   }

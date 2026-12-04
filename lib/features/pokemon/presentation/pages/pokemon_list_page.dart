@@ -12,6 +12,7 @@ import '../providers/search_text_provider.dart';
 import '../widgets/pokemon_card.dart';
 import '../widgets/pokemon_filters_sheet.dart';
 import 'pokemon_detail_page.dart';
+
 import 'dart:math' as math;
 
 class PokemonListPage extends ConsumerWidget {
@@ -130,7 +131,7 @@ class PokemonListPage extends ConsumerWidget {
                     return const _MessageState(
                       icon: Icons.search_off,
                       message:
-                      'No se encontró ningún Pokémon.\n'
+                          'No se encontró ningún Pokémon.\n'
                           'Prueba con otro nombre, número o filtro.',
                     );
                   }
@@ -149,7 +150,7 @@ class PokemonListPage extends ConsumerWidget {
                         ? Icons.catching_pokemon
                         : Icons.cloud_off,
                     message:
-                    failure?.message ??
+                        failure?.message ??
                         'Aún no hay Pokémon guardados. '
                             'Conéctate a Internet y toca Reintentar.',
                     onRetry: refresh,
@@ -190,7 +191,7 @@ class _IncompleteCatalogBanner extends StatelessWidget {
           Expanded(
             child: Text(
               'Catálogo incompleto: solo se muestran los Pokémon descargados. '
-                  'Conéctate a Internet para descargar el resto.',
+              'Conéctate a Internet para descargar el resto.',
             ),
           ),
         ],
@@ -246,7 +247,10 @@ class _PokemonList extends StatelessWidget {
                 if (index == rows) return const _LoadingMore();
 
                 return _PokemonRow(
-                  pokemons: pokemons.skip(index * columns).take(columns).toList(),
+                  pokemons: pokemons
+                      .skip(index * columns)
+                      .take(columns)
+                      .toList(),
                   columns: columns,
                 );
               },
@@ -275,20 +279,20 @@ class _PokemonRow extends StatelessWidget {
           Expanded(
             child: i < pokemons.length
                 ? PokemonCard(
-              pokemon: pokemons[i],
-              color:
-              pokemonTypeColors[pokemons[i].primaryType?.name] ??
-                  cardFallbackColor,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PokemonDetailPage(
-                    pokemonId: pokemons[i].id,
-                    preview: pokemons[i],
-                  ),
-                ),
-              ),
-            )
+                    pokemon: pokemons[i],
+                    color:
+                        pokemonTypeColors[pokemons[i].primaryType?.name] ??
+                        cardFallbackColor,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PokemonDetailPage(
+                          pokemonId: pokemons[i].id,
+                          preview: pokemons[i],
+                        ),
+                      ),
+                    ),
+                  )
                 : const SizedBox.shrink(),
           ),
         ],
@@ -341,7 +345,11 @@ class _LoadingState extends StatelessWidget {
 }
 
 class _MessageState extends StatelessWidget {
-  const _MessageState({required this.icon, required this.message, this.onRetry});
+  const _MessageState({
+    required this.icon,
+    required this.message,
+    this.onRetry,
+  });
 
   final IconData icon;
   final String message;

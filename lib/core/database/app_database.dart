@@ -37,7 +37,6 @@ part 'app_database.g.dart';
     SyncMetadata,
   ],
 )
-
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
