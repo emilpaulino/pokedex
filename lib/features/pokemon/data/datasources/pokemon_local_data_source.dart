@@ -27,7 +27,7 @@ class PokemonWithTypes {
 }
 
 /// Una habilidad de esta forma, con su marca de oculta, sus nombres y sus
-/// descripciones en cada idioma.
+/// descripciones en cada idioma
 class AbilityWithHidden {
   AbilityWithHidden(this.ability, this.isHidden, this.names, this.descriptions);
 
@@ -37,7 +37,7 @@ class AbilityWithHidden {
   final Map<String, String> descriptions;
 }
 
-/// Lo que guarda la base sobre el detalle de una forma.
+/// Lo que guarda la base sobre el detalle de una forma
 class PokemonDetailRows {
   PokemonDetailRows({
     required this.pokemon,
@@ -45,6 +45,7 @@ class PokemonDetailRows {
     required this.types,
     required this.abilities,
     required this.eggGroups,
+    required this.forms,
     required this.isComplete,
   });
 
@@ -53,8 +54,7 @@ class PokemonDetailRows {
   final List<WithNames<TypeRow>> types;
   final List<AbilityWithHidden> abilities;
   final List<WithNames<EggGroupRow>> eggGroups;
-
-  /// Si el detalle de esta forma ya se descargó alguna vez.
+  final List<WithNames<PokemonRow>> forms;
   final bool isComplete;
 }
 
@@ -199,6 +199,24 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     final pokemon = main.readTable(_db.pokemons);
     final species = main.readTable(_db.pokemonSpecies);
 
+    // Las formas guardadas de su especie: la normal primero, después por id.
+    final formsQuery = _db.select(_db.pokemons)
+      ..where((t) => t.speciesId.equals(species.id))
+      ..orderBy([
+            (t) => OrderingTerm.desc(t.isDefault),
+            (t) => OrderingTerm.asc(t.id),
+      ]);
+    final forms = await formsQuery.get();
+
+    // Los nombres de esas formas, por id.
+    final formNamesQuery = _db.select(_db.pokemonFormNames)
+      ..where((t) => t.pokemonId.isIn([for (final f in forms) f.id]));
+    final formNames = <int, Map<String, String>>{};
+    for (final row in await formNamesQuery.get()) {
+      formNames.putIfAbsent(row.pokemonId, () => {})[row.languageCode] =
+          row.name;
+    }
+
     // Sus tipos, en orden, con sus nombres.
     final typesQuery =
     _db.select(_db.pokemonTypes).join([
@@ -290,6 +308,10 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       eggGroups: [
         for (final group in eggGroups)
           WithNames(group, eggGroupNames[group.id] ?? const {}),
+      ],
+      forms: [
+        for (final form in forms)
+          WithNames(form, formNames[form.id] ?? const {}),
       ],
       isComplete: downloaded != null,
     );
@@ -437,9 +459,10 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     }
   }
 
+
   /// Escribe en el batch una página de formas: especies, tipos y habilidades
-  /// con sus nombres (sin duplicar), las formas, y sus tipos y habilidades
-  /// (reemplazados). Lo usan el catálogo y el detalle.
+  /// con sus nombres, las formas, y sus tipos, habilidades y
+  /// nombres de forma. Lo usan el catálogo y el detalle.
   void _writePage(Batch batch, List<PokemonDto> page, DateTime syncedAt) {
     final ids = page.map((dto) => dto.id).toList();
 
@@ -481,11 +504,15 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       for (final dto in page) toPokemonCompanion(dto, syncedAt),
     ]);
 
+    // Lo que pertenece solo a cada forma se reemplaza: queda igual a lo que
+    // dice la API (si un tipo o un nombre ya no viene, se borra).
     batch.deleteWhere(_db.pokemonTypes, (t) => t.pokemonId.isIn(ids));
     batch.deleteWhere(_db.pokemonAbilities, (t) => t.pokemonId.isIn(ids));
+    batch.deleteWhere(_db.pokemonFormNames, (t) => t.pokemonId.isIn(ids));
     for (final dto in page) {
       batch.insertAll(_db.pokemonTypes, toPokemonTypeCompanions(dto));
       batch.insertAll(_db.pokemonAbilities, toPokemonAbilityCompanions(dto));
+      batch.insertAll(_db.pokemonFormNames, toPokemonFormNameCompanions(dto));
     }
   }
 

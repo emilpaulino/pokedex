@@ -1,7 +1,25 @@
+/// Los nombres de una forma en los idiomas de la variable `$languages`.
+/// Se leen de su `pokemon_form` principal (`is_default`); las demás son
+/// cosméticas (Unown, Vivillon). La forma normal de cada especie no trae
+/// nombres.
+const pokemonFormNamesFragment = r'''
+fragment PokemonFormNames on pokemon {
+  pokemonforms(where: {is_default: {_eq: true}}) {
+    pokemonformnames(where: {language: {name: {_in: $languages}}}) {
+      name
+      language {
+        name
+      }
+    }
+  }
+}
+''';
+
 /// Los campos de un Pokémon que piden el catálogo, la lista y el detalle.
 /// Se escriben una sola vez y cada consulta los incluye con `...PokemonFields`.
 /// Los nombres vienen en los idiomas de la variable `$languages`.
-const pokemonFieldsFragment = r'''
+const pokemonFieldsFragment =
+    r'''
 fragment PokemonFields on pokemon {
   id
   name
@@ -53,8 +71,10 @@ fragment PokemonFields on pokemon {
       }
     }
   }
+  ...PokemonFormNames
 }
-''';
+''' +
+        pokemonFormNamesFragment;
 
 const fetchPokemonPageQuery =
     r'''
@@ -82,12 +102,20 @@ query FetchPokemonList(
 ''' +
         pokemonFieldsFragment;
 
+/// El detalle: los campos comunes, las variedades de la especie (para el
+/// selector de formas), los egg groups y la descripción de cada habilidad.
 const fetchPokemonDetailQuery =
     r'''
 query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
   pokemon(where: {id: {_eq: $id}}) {
     ...PokemonFields
     pokemonspecy {
+      pokemons(order_by: [{is_default: desc}, {id: asc}]) {
+        id
+        name
+        is_default
+        ...PokemonFormNames
+      }
       pokemonegggroups {
         egggroup {
           id

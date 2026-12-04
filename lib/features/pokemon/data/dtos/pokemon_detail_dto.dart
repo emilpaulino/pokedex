@@ -5,11 +5,15 @@ class PokemonDetailDto {
     required this.pokemon,
     required this.abilityDescriptions,
     required this.eggGroups,
+    required this.forms,
   });
 
   final PokemonDto pokemon;
   final Map<int, Map<String, String>> abilityDescriptions;
   final List<EggGroupDto> eggGroups;
+
+  /// Todas las variedades de la especie, la normal primero
+  final List<PokemonFormDto> forms;
 
   factory PokemonDetailDto.fromJson(Map<String, dynamic> json) {
     final descriptions = <int, Map<String, String>>{};
@@ -31,11 +35,15 @@ class PokemonDetailDto {
       ),
     )
         .toList();
+    final forms = (species['pokemons'] as List<dynamic>)
+        .map((e) => PokemonFormDto.fromJson(e as Map<String, dynamic>))
+        .toList();
 
     return PokemonDetailDto(
       pokemon: PokemonDto.fromJson(json),
       abilityDescriptions: descriptions,
       eggGroups: eggGroups,
+      forms: forms,
     );
   }
 }
@@ -56,6 +64,29 @@ class EggGroupDto {
       id: json['id'] as int,
       name: json['name'] as String,
       names: parseLocalizedNames(json['egggroupnames'] as List<dynamic>?),
+    );
+  }
+}
+
+class PokemonFormDto {
+  const PokemonFormDto({
+    required this.id,
+    required this.name,
+    required this.isDefault,
+    required this.names,
+  });
+
+  final int id;
+  final String name; // nombre interno
+  final bool isDefault;
+  final Map<String, String> names;
+
+  factory PokemonFormDto.fromJson(Map<String, dynamic> json) {
+    return PokemonFormDto(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      isDefault: json['is_default'] as bool,
+      names: parseFormNames(json['pokemonforms'] as List<dynamic>?),
     );
   }
 }

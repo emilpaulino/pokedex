@@ -10,6 +10,7 @@ part 'app_database.g.dart';
     // Catálogo
     PokemonSpecies,
     Pokemons,
+    PokemonFormNames,
     Types,
     TypeNames,
     PokemonTypes,

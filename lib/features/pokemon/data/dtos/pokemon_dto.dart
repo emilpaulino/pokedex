@@ -1,4 +1,3 @@
-/// Una forma de Pokémon tal como la devuelve la consulta del catálogo.
 class PokemonDto {
   const PokemonDto({
     required this.id,
@@ -13,6 +12,7 @@ class PokemonDto {
     required this.spriteUrl,
     required this.types,
     required this.abilities,
+    required this.formNames,
   });
 
   final int id;
@@ -27,6 +27,10 @@ class PokemonDto {
   final String? spriteUrl;
   final List<PokemonTypeDto> types;
   final List<PokemonAbilityDto> abilities;
+
+  /// El nombre de la forma en cada idioma («Forma de Alola»). Vacío en la
+  /// forma normal.
+  final Map<String, String> formNames;
 
   factory PokemonDto.fromJson(Map<String, dynamic> json) {
     final sprites = json['pokemonsprites'] as List<dynamic>;
@@ -53,6 +57,7 @@ class PokemonDto {
       abilities: (json['pokemonabilities'] as List<dynamic>)
           .map((e) => PokemonAbilityDto.fromJson(e as Map<String, dynamic>))
           .toList(),
+      formNames: parseFormNames(json['pokemonforms'] as List<dynamic>?),
     );
   }
 }
@@ -109,7 +114,7 @@ class PokemonStatsDto {
     final values = <String, int>{
       for (final item in json.cast<Map<String, dynamic>>())
         (item['stat'] as Map<String, dynamic>)['name'] as String:
-            item['base_stat'] as int,
+        item['base_stat'] as int,
     };
 
     return PokemonStatsDto(
@@ -180,7 +185,15 @@ Map<String, String> parseLocalizedNames(
     final map = item as Map<String, dynamic>;
     final language =
     (map['language'] as Map<String, dynamic>)['name'] as String;
-    texts.putIfAbsent(language, () => map[field] as String);
+    final text = (map[field] as String?)?.trim() ?? '';
+    if (text.isEmpty) continue;
+    texts.putIfAbsent(language, () => text);
   }
   return texts;
+}
+
+Map<String, String> parseFormNames(List<dynamic>? forms) {
+  if (forms == null || forms.isEmpty) return const {};
+  final form = forms.first as Map<String, dynamic>;
+  return parseLocalizedNames(form['pokemonformnames'] as List<dynamic>?);
 }

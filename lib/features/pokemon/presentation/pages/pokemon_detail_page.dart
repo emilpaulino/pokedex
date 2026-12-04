@@ -3,20 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../app/widgets/connection_indicator.dart';
+import '../../../../core/l10n/app_language_provider.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_image.dart';
 import '../widgets/type_chip.dart';
-import '../../../../core/l10n/app_language_provider.dart';
 
 /// Largo máximo del efecto de una habilidad
 const _maxEffectLength = 160;
 
-class PokemonDetailPage extends ConsumerWidget {
+class PokemonDetailPage extends ConsumerStatefulWidget {
   const PokemonDetailPage({super.key, required this.pokemonId, this.preview});
 
+  /// La forma con la que se abrió el detalle (la de la tarjeta).
   final int pokemonId;
 
   /// Lo que ya se veía en la tarjeta. Solo sirve para mostrar la imagen y el
@@ -24,14 +25,43 @@ class PokemonDetailPage extends ConsumerWidget {
   final Pokemon? preview;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final result = ref.watch(pokemonDetailProvider(pokemonId));
-    final detail = result.value?.detail;
+  ConsumerState<PokemonDetailPage> createState() => _PokemonDetailPageState();
+}
+
+class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
+  /// La forma elegida en el selector. Empieza en la de la tarjeta.
+  late int _selectedId = widget.pokemonId;
+
+  /// El detalle que se veía antes de elegir otra forma. Se sigue mostrando
+  /// mientras llega el de la forma nueva, en vez de la pantalla de carga.
+  PokemonDetail? _previous;
+
+  void _selectForm(int id, PokemonDetail? current) {
+    if (id == _selectedId) return;
+    setState(() {
+      _previous = current;
+      _selectedId = id;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final language = ref.watch(appLanguageProvider);
+    final result = ref.watch(pokemonDetailProvider(_selectedId));
+
+    // El detalle de la forma elegida; mientras carga, el de la anterior.
+    final detail = result.value?.detail ?? (result.isLoading ? _previous : null);
 
     // Lo que llegó del detalle; mientras tanto, lo de la tarjeta.
-    final pokemon = detail?.pokemon ?? preview;
+    final pokemon = detail?.pokemon ?? widget.preview;
 
-    void retry() => ref.invalidate(pokemonDetailProvider(pokemonId));
+    // El nombre de la forma, solo si no es la normal.
+    final form = detail?.currentForm;
+    final formName = form == null || form.isDefault
+        ? null
+        : localizedName(form.names, form.name, language);
+
+    void retry() => ref.invalidate(pokemonDetailProvider(_selectedId));
 
     return Scaffold(
       appBar: AppBar(
@@ -47,38 +77,76 @@ class PokemonDetailPage extends ConsumerWidget {
         padding: const EdgeInsets.all(20),
         children: [
           if (pokemon != null)
-            _Header(pokemon: pokemon, shinyUrl: detail?.shinyArtworkUrl),
-          const SizedBox(height: 24),
-          result.when(
-            skipLoadingOnReload: true,
-            data: (data) {
-              final detail = data.detail;
-              if (detail == null) {
-                return _Message(
-                  text:
-                  'Este Pokémon no está guardado. '
-                      'Conéctate a Internet para verlo.',
-                  onRetry: retry,
-                );
-              }
-              return _Sections(detail: detail);
-            },
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) => _Message(
-              text: 'No se pudo leer el detalle guardado.',
-              onRetry: retry,
+            _Header(
+              pokemon: pokemon,
+              shinyUrl: detail?.shinyArtworkUrl,
+              formName: formName,
+              // Siempre la etiqueta de la tarjeta, para que la imagen vuelva
+              // animada a la lista aunque se haya cambiado de forma.
+              heroTag: PokemonImage.heroTagFor(widget.pokemonId),
             ),
+          if (detail != null && detail.forms.length > 1) ...[
+            const SizedBox(height: 16),
+            _FormSelector(
+              forms: detail.forms,
+              selectedId: _selectedId,
+              speciesName: detail.pokemon.displayName,
+              onSelected: (id) => _selectForm(id, detail),
+            ),
+          ],
+          const SizedBox(height: 16),
+          // Barra fina mientras carga con algo ya visible (otra forma o
+          // recarga al cambiar la conexión). Alto fijo: el contenido no salta.
+          SizedBox(
+            height: 4,
+            child: result.isLoading && detail != null
+                ? const LinearProgressIndicator()
+                : null,
           ),
+          const SizedBox(height: 16),
+          if (detail != null)
+            _Sections(detail: detail)
+          else
+            result.when(
+              data: (_) => _Message(
+                text:
+                'Este Pokémon no está guardado. '
+                    'Conéctate a Internet para verlo.',
+                onRetry: retry,
+              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stackTrace) => _Message(
+                text: 'No se pudo leer el detalle guardado.',
+                onRetry: retry,
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
+/// Lo que se muestra de una forma. La normal no tiene nombre propio, así que
+/// se usa el de la especie.
+String _formLabel(PokemonForm form, String speciesName, String language) {
+  if (form.isDefault) return speciesName;
+  return localizedName(form.names, form.name, language);
+}
+
 class _Header extends StatefulWidget {
-  const _Header({required this.pokemon, this.shinyUrl});
+  const _Header({
+    required this.pokemon,
+    required this.heroTag,
+    this.shinyUrl,
+    this.formName,
+  });
+
   final Pokemon pokemon;
+  final Object heroTag;
   final String? shinyUrl;
+
+  /// Nombre de la forma («Forma de Alola»). Null en la forma normal.
+  final String? formName;
 
   @override
   State<_Header> createState() => _HeaderState();
@@ -91,6 +159,7 @@ class _HeaderState extends State<_Header> {
   Widget build(BuildContext context) {
     final pokemon = widget.pokemon;
     final shinyUrl = widget.shinyUrl;
+    final formName = widget.formName;
     final textTheme = Theme.of(context).textTheme;
     final url = _showShiny && shinyUrl != null ? shinyUrl : pokemon.artworkUrl;
 
@@ -98,11 +167,7 @@ class _HeaderState extends State<_Header> {
       children: [
         Stack(
           children: [
-            PokemonImage(
-              url: url,
-              size: 220,
-              heroTag: PokemonImage.heroTagFor(pokemon.id),
-            ),
+            PokemonImage(url: url, size: 220, heroTag: widget.heroTag),
             if (shinyUrl != null)
               Positioned(
                 right: 0,
@@ -130,12 +195,56 @@ class _HeaderState extends State<_Header> {
           textAlign: TextAlign.center,
           style: textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
+        if (formName != null)
+          Text(
+            formName,
+            textAlign: TextAlign.center,
+            style: textTheme.titleMedium?.copyWith(color: Colors.black54),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           children: [for (final type in pokemon.types) TypeChip(type: type)],
         ),
       ],
+    );
+  }
+}
+
+/// Las formas de la especie como chips, con desplazamiento horizontal
+/// (Pikachu tiene más de 15). Elegir una pide su detalle (RF-DET-08).
+class _FormSelector extends ConsumerWidget {
+  const _FormSelector({
+    required this.forms,
+    required this.selectedId,
+    required this.speciesName,
+    required this.onSelected,
+  });
+
+  final List<PokemonForm> forms;
+  final int selectedId;
+  final String speciesName;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+
+    return SizedBox(
+      height: 48,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: forms.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final form = forms[index];
+          return ChoiceChip(
+            label: Text(_formLabel(form, speciesName, language)),
+            selected: form.id == selectedId,
+            onSelected: (_) => onSelected(form.id),
+          );
+        },
+      ),
     );
   }
 }
@@ -250,7 +359,11 @@ class _Stats extends StatelessWidget {
 }
 
 class _StatRow extends StatelessWidget {
-  const _StatRow({required this.label, required this.value, required this.color});
+  const _StatRow({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   final String label;
   final int? value;
@@ -297,7 +410,7 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-/// Habilidades con Oculta y su efecto resumido
+/// Habilidades con «Oculta» y su efecto resumido
 class _Abilities extends ConsumerWidget {
   const _Abilities({required this.abilities, required this.isComplete});
 
@@ -345,7 +458,7 @@ class _Abilities extends ConsumerWidget {
   }
 }
 
-/// La etiqueta Oculta
+/// La etiqueta «Oculta»
 class _HiddenLabel extends StatelessWidget {
   const _HiddenLabel();
 
@@ -362,7 +475,7 @@ class _HiddenLabel extends StatelessWidget {
   }
 }
 
-/// Altura, peso y egg groups
+/// Altura, peso y grupos huevo
 class _Info extends ConsumerWidget {
   const _Info({required this.detail});
 
@@ -380,8 +493,14 @@ class _Info extends ConsumerWidget {
 
     return Column(
       children: [
-        _InfoRow(label: 'Altura', value: '${pokemon.height.toStringAsFixed(1)} m'),
-        _InfoRow(label: 'Peso', value: '${pokemon.weight.toStringAsFixed(1)} kg'),
+        _InfoRow(
+          label: 'Altura',
+          value: '${pokemon.height.toStringAsFixed(1)} m',
+        ),
+        _InfoRow(
+          label: 'Peso',
+          value: '${pokemon.weight.toStringAsFixed(1)} kg',
+        ),
         _InfoRow(label: 'Grupos huevo', value: eggGroups),
       ],
     );
@@ -433,8 +552,9 @@ class _MissingDetailBanner extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Falta descargar el detalle de este Pokémon (efectos de '
-                  'habilidades y egg groups). Se completa al abrirlo con Internet.',
+              'Falta descargar el detalle de este Pokémon (descripciones de '
+                  'habilidades y grupos huevo). Se completa al abrirlo con '
+                  'Internet.',
             ),
           ),
         ],
@@ -443,7 +563,7 @@ class _MissingDetailBanner extends StatelessWidget {
   }
 }
 
-/// Mensaje con el botón Reintentar
+/// Mensaje con el botón «Reintentar»
 class _Message extends StatelessWidget {
   const _Message({required this.text, required this.onRetry});
 

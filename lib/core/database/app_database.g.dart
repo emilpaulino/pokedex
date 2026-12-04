@@ -1435,6 +1435,282 @@ class PokemonsCompanion extends UpdateCompanion<PokemonRow> {
   }
 }
 
+class $PokemonFormNamesTable extends PokemonFormNames
+    with TableInfo<$PokemonFormNamesTable, PokemonFormNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PokemonFormNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pokemons (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _languageCodeMeta = const VerificationMeta(
+    'languageCode',
+  );
+  @override
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+    'language_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [pokemonId, languageCode, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pokemon_form_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PokemonFormNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+        _languageCodeMeta,
+        languageCode.isAcceptableOrUnknown(
+          data['language_code']!,
+          _languageCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pokemonId, languageCode};
+  @override
+  PokemonFormNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PokemonFormNameRow(
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      languageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $PokemonFormNamesTable createAlias(String alias) {
+    return $PokemonFormNamesTable(attachedDatabase, alias);
+  }
+}
+
+class PokemonFormNameRow extends DataClass
+    implements Insertable<PokemonFormNameRow> {
+  final int pokemonId;
+  final String languageCode;
+  final String name;
+  const PokemonFormNameRow({
+    required this.pokemonId,
+    required this.languageCode,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    map['language_code'] = Variable<String>(languageCode);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  PokemonFormNamesCompanion toCompanion(bool nullToAbsent) {
+    return PokemonFormNamesCompanion(
+      pokemonId: Value(pokemonId),
+      languageCode: Value(languageCode),
+      name: Value(name),
+    );
+  }
+
+  factory PokemonFormNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PokemonFormNameRow(
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      languageCode: serializer.fromJson<String>(json['languageCode']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'languageCode': serializer.toJson<String>(languageCode),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  PokemonFormNameRow copyWith({
+    int? pokemonId,
+    String? languageCode,
+    String? name,
+  }) => PokemonFormNameRow(
+    pokemonId: pokemonId ?? this.pokemonId,
+    languageCode: languageCode ?? this.languageCode,
+    name: name ?? this.name,
+  );
+  PokemonFormNameRow copyWithCompanion(PokemonFormNamesCompanion data) {
+    return PokemonFormNameRow(
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonFormNameRow(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(pokemonId, languageCode, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PokemonFormNameRow &&
+          other.pokemonId == this.pokemonId &&
+          other.languageCode == this.languageCode &&
+          other.name == this.name);
+}
+
+class PokemonFormNamesCompanion extends UpdateCompanion<PokemonFormNameRow> {
+  final Value<int> pokemonId;
+  final Value<String> languageCode;
+  final Value<String> name;
+  final Value<int> rowid;
+  const PokemonFormNamesCompanion({
+    this.pokemonId = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PokemonFormNamesCompanion.insert({
+    required int pokemonId,
+    required String languageCode,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : pokemonId = Value(pokemonId),
+       languageCode = Value(languageCode),
+       name = Value(name);
+  static Insertable<PokemonFormNameRow> custom({
+    Expression<int>? pokemonId,
+    Expression<String>? languageCode,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (languageCode != null) 'language_code': languageCode,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PokemonFormNamesCompanion copyWith({
+    Value<int>? pokemonId,
+    Value<String>? languageCode,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return PokemonFormNamesCompanion(
+      pokemonId: pokemonId ?? this.pokemonId,
+      languageCode: languageCode ?? this.languageCode,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonFormNamesCompanion(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $TypesTable extends Types with TableInfo<$TypesTable, TypeRow> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -7110,6 +7386,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $PokemonSpeciesTable pokemonSpecies = $PokemonSpeciesTable(this);
   late final $PokemonsTable pokemons = $PokemonsTable(this);
+  late final $PokemonFormNamesTable pokemonFormNames = $PokemonFormNamesTable(
+    this,
+  );
   late final $TypesTable types = $TypesTable(this);
   late final $TypeNamesTable typeNames = $TypeNamesTable(this);
   late final $PokemonTypesTable pokemonTypes = $PokemonTypesTable(this);
@@ -7182,6 +7461,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     pokemonSpecies,
     pokemons,
+    pokemonFormNames,
     types,
     typeNames,
     pokemonTypes,
@@ -7216,6 +7496,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'pokemons',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('pokemon_form_names', kind: UpdateKind.delete)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'types',
@@ -7993,6 +8280,26 @@ final class $$PokemonsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$PokemonFormNamesTable, List<PokemonFormNameRow>>
+  _pokemonFormNamesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pokemonFormNames,
+    aliasName: 'pokemons__id__pokemon_form_names__pokemon_id',
+  );
+
+  $$PokemonFormNamesTableProcessedTableManager get pokemonFormNamesRefs {
+    final manager = $$PokemonFormNamesTableTableManager(
+      $_db,
+      $_db.pokemonFormNames,
+    ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonFormNamesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PokemonTypesTable, List<PokemonTypeRow>>
   _pokemonTypesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.pokemonTypes,
@@ -8214,6 +8521,31 @@ class $$PokemonsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> pokemonFormNamesRefs(
+    Expression<bool> Function($$PokemonFormNamesTableFilterComposer f) f,
+  ) {
+    final $$PokemonFormNamesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonFormNames,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonFormNamesTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonFormNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> pokemonTypesRefs(
@@ -8570,6 +8902,31 @@ class $$PokemonsTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> pokemonFormNamesRefs<T extends Object>(
+    Expression<T> Function($$PokemonFormNamesTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonFormNamesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonFormNames,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonFormNamesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemonFormNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> pokemonTypesRefs<T extends Object>(
     Expression<T> Function($$PokemonTypesTableAnnotationComposer a) f,
   ) {
@@ -8736,6 +9093,7 @@ class $$PokemonsTableTableManager
           PokemonRow,
           PrefetchHooks Function({
             bool speciesId,
+            bool pokemonFormNamesRefs,
             bool pokemonTypesRefs,
             bool pokemonAbilitiesRefs,
             bool pokemonMovesRefs,
@@ -8842,6 +9200,7 @@ class $$PokemonsTableTableManager
           prefetchHooksCallback:
               ({
                 speciesId = false,
+                pokemonFormNamesRefs = false,
                 pokemonTypesRefs = false,
                 pokemonAbilitiesRefs = false,
                 pokemonMovesRefs = false,
@@ -8852,6 +9211,7 @@ class $$PokemonsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (pokemonFormNamesRefs) db.pokemonFormNames,
                     if (pokemonTypesRefs) db.pokemonTypes,
                     if (pokemonAbilitiesRefs) db.pokemonAbilities,
                     if (pokemonMovesRefs) db.pokemonMoves,
@@ -8891,6 +9251,26 @@ class $$PokemonsTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (pokemonFormNamesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PokemonRow,
+                          $PokemonsTable,
+                          PokemonFormNameRow,
+                          $PokemonFormNamesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PokemonsTableReferences
+                              ._pokemonFormNamesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PokemonsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonFormNamesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pokemon_id',
+                          typedResults: items,
+                        ),
                       if (pokemonTypesRefs)
                         await $_getPrefetchedDataByColumns<
                           PokemonRow,
@@ -9033,6 +9413,7 @@ typedef $$PokemonsTableProcessedTableManager =
       PokemonRow,
       PrefetchHooks Function({
         bool speciesId,
+        bool pokemonFormNamesRefs,
         bool pokemonTypesRefs,
         bool pokemonAbilitiesRefs,
         bool pokemonMovesRefs,
@@ -9040,6 +9421,298 @@ typedef $$PokemonsTableProcessedTableManager =
         bool favoritesRefs,
         bool triviaAnswersRefs,
       })
+    >;
+typedef $$PokemonFormNamesTableCreateCompanionBuilder =
+    PokemonFormNamesCompanion Function({
+      required int pokemonId,
+      required String languageCode,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$PokemonFormNamesTableUpdateCompanionBuilder =
+    PokemonFormNamesCompanion Function({
+      Value<int> pokemonId,
+      Value<String> languageCode,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+final class $$PokemonFormNamesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PokemonFormNamesTable,
+          PokemonFormNameRow
+        > {
+  $$PokemonFormNamesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PokemonsTable _pokemonIdTable(_$AppDatabase db) =>
+      db.pokemons.createAlias('pokemon_form_names__pokemon_id__pokemons__id');
+
+  $$PokemonsTableProcessedTableManager get pokemonId {
+    final $_column = $_itemColumn<int>('pokemon_id')!;
+
+    final manager = $$PokemonsTableTableManager(
+      $_db,
+      $_db.pokemons,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pokemonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PokemonFormNamesTableFilterComposer
+    extends Composer<_$AppDatabase, $PokemonFormNamesTable> {
+  $$PokemonFormNamesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PokemonsTableFilterComposer get pokemonId {
+    final $$PokemonsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonsTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonFormNamesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PokemonFormNamesTable> {
+  $$PokemonFormNamesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PokemonsTableOrderingComposer get pokemonId {
+    final $$PokemonsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonsTableOrderingComposer(
+            $db: $db,
+            $table: $db.pokemons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonFormNamesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PokemonFormNamesTable> {
+  $$PokemonFormNamesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $$PokemonsTableAnnotationComposer get pokemonId {
+    final $$PokemonsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonFormNamesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PokemonFormNamesTable,
+          PokemonFormNameRow,
+          $$PokemonFormNamesTableFilterComposer,
+          $$PokemonFormNamesTableOrderingComposer,
+          $$PokemonFormNamesTableAnnotationComposer,
+          $$PokemonFormNamesTableCreateCompanionBuilder,
+          $$PokemonFormNamesTableUpdateCompanionBuilder,
+          (PokemonFormNameRow, $$PokemonFormNamesTableReferences),
+          PokemonFormNameRow,
+          PrefetchHooks Function({bool pokemonId})
+        > {
+  $$PokemonFormNamesTableTableManager(
+    _$AppDatabase db,
+    $PokemonFormNamesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PokemonFormNamesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PokemonFormNamesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PokemonFormNamesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> pokemonId = const Value.absent(),
+                Value<String> languageCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonFormNamesCompanion(
+                pokemonId: pokemonId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int pokemonId,
+                required String languageCode,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonFormNamesCompanion.insert(
+                pokemonId: pokemonId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PokemonFormNamesTable, PokemonFormNameRow>(
+                    table,
+                  ),
+                  $$PokemonFormNamesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pokemonId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pokemonId,
+                        referencedTable: $$PokemonFormNamesTableReferences
+                            ._pokemonIdTable(db),
+                        referencedColumn: $$PokemonFormNamesTableReferences
+                            ._pokemonIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PokemonFormNamesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PokemonFormNamesTable,
+      PokemonFormNameRow,
+      $$PokemonFormNamesTableFilterComposer,
+      $$PokemonFormNamesTableOrderingComposer,
+      $$PokemonFormNamesTableAnnotationComposer,
+      $$PokemonFormNamesTableCreateCompanionBuilder,
+      $$PokemonFormNamesTableUpdateCompanionBuilder,
+      (PokemonFormNameRow, $$PokemonFormNamesTableReferences),
+      PokemonFormNameRow,
+      PrefetchHooks Function({bool pokemonId})
     >;
 typedef $$TypesTableCreateCompanionBuilder = TypesCompanion Function({
   Value<int> id,
@@ -15823,6 +16496,8 @@ class $AppDatabaseManager {
       $$PokemonSpeciesTableTableManager(_db, _db.pokemonSpecies);
   $$PokemonsTableTableManager get pokemons =>
       $$PokemonsTableTableManager(_db, _db.pokemons);
+  $$PokemonFormNamesTableTableManager get pokemonFormNames =>
+      $$PokemonFormNamesTableTableManager(_db, _db.pokemonFormNames);
   $$TypesTableTableManager get types =>
       $$TypesTableTableManager(_db, _db.types);
   $$TypeNamesTableTableManager get typeNames =>

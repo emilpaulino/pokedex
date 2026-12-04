@@ -196,6 +196,7 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
       speed: stats.speed,
       total: _baseStatTotal(stats),
     ),
+    // Igual que en la base: primero las normales, después la oculta.
     abilities: [
       ...abilities.where((a) => !a.isHidden),
       ...abilities.where((a) => a.isHidden),
@@ -203,6 +204,15 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
     eggGroups: [
       for (final g in dto.eggGroups)
         PokemonEggGroup(name: g.name, names: LocalizedText(g.names)),
+    ],
+    forms: [
+      for (final f in dto.forms)
+        PokemonForm(
+          id: f.id,
+          name: f.name,
+          isDefault: f.isDefault,
+          names: LocalizedText(f.names),
+        ),
     ],
     isComplete: true,
   );
@@ -236,6 +246,15 @@ PokemonDetail toPokemonDetailFromRows(PokemonDetailRows rows) {
     eggGroups: [
       for (final g in rows.eggGroups)
         PokemonEggGroup(name: g.row.name, names: LocalizedText(g.names)),
+    ],
+    forms: [
+      for (final f in rows.forms)
+        PokemonForm(
+          id: f.row.id,
+          name: f.row.name,
+          isDefault: f.row.isDefault,
+          names: LocalizedText(f.names),
+        ),
     ],
     isComplete: rows.isComplete,
   );
@@ -274,5 +293,16 @@ List<EggGroupNamesCompanion> toEggGroupNameCompanions(PokemonDetailDto dto) {
           languageCode: Value(entry.key),
           name: Value(entry.value),
         ),
+  ];
+}
+
+List<PokemonFormNamesCompanion> toPokemonFormNameCompanions(PokemonDto dto) {
+  return [
+    for (final entry in dto.formNames.entries)
+      PokemonFormNamesCompanion(
+        pokemonId: Value(dto.id),
+        languageCode: Value(entry.key),
+        name: Value(entry.value),
+      ),
   ];
 }

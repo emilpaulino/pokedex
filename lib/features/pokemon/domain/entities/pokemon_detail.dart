@@ -1,6 +1,7 @@
 import '../../../../core/l10n/localized_text.dart';
 import 'pokemon.dart';
 
+/// Las 6 estadísticas base y su total. Pueden faltar en algunas formas.
 class PokemonStats {
   const PokemonStats({
     this.hp,
@@ -12,6 +13,8 @@ class PokemonStats {
     this.total,
   });
 
+  /// El valor más alto que puede tener una estadística base en los juegos.
+  /// Sirve para calcular el porcentaje de cada barra.
   static const max = 255;
 
   final int? hp;
@@ -23,6 +26,7 @@ class PokemonStats {
   final int? total;
 }
 
+/// Una habilidad del Pokémon.
 class PokemonAbility {
   const PokemonAbility({
     required this.name,
@@ -31,6 +35,7 @@ class PokemonAbility {
     this.descriptions = const LocalizedText.empty(),
   });
 
+  /// Nombre interno de la API («solar-power»).
   final String name;
   final bool isHidden;
   final LocalizedText names;
@@ -47,6 +52,20 @@ class PokemonEggGroup {
   final LocalizedText names;
 }
 
+class PokemonForm {
+  const PokemonForm({
+    required this.id,
+    required this.name,
+    required this.isDefault,
+    this.names = const LocalizedText.empty(),
+  });
+
+  final int id;
+  final String name;
+  final bool isDefault;
+  final LocalizedText names;
+}
+
 class PokemonDetail {
   const PokemonDetail({
     required this.pokemon,
@@ -55,6 +74,7 @@ class PokemonDetail {
     required this.stats,
     required this.abilities,
     required this.eggGroups,
+    required this.forms,
     required this.isComplete,
   });
 
@@ -64,5 +84,8 @@ class PokemonDetail {
   final PokemonStats stats;
   final List<PokemonAbility> abilities;
   final List<PokemonEggGroup> eggGroups;
+  final List<PokemonForm> forms;
   final bool isComplete;
+  PokemonForm? get currentForm =>
+      forms.where((form) => form.id == pokemon.id).firstOrNull;
 }

@@ -291,3 +291,15 @@ class EggGroupNames extends Table {
   @override
   Set<Column> get primaryKey => {eggGroupId, languageCode};
 }
+
+/// El nombre de una forma en cada idioma, la forma normal no tiene
+@DataClassName('PokemonFormNameRow')
+class PokemonFormNames extends Table {
+  IntColumn get pokemonId =>
+      integer().references(Pokemons, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {pokemonId, languageCode};
+}
