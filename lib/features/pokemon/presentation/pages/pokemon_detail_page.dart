@@ -11,6 +11,7 @@ import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_image.dart';
 import '../widgets/type_chip.dart';
+import 'pokemon_moves_page.dart';
 
 /// Largo máximo del efecto de una habilidad
 const _maxEffectLength = 160;
@@ -303,6 +304,10 @@ class _Sections extends StatelessWidget {
           title: 'Juegos',
           child: _Games(games: detail.games, isComplete: detail.isComplete),
         ),
+        _Section(
+          title: 'Movimientos',
+          child: _MovesButton(detail: detail),
+        ),
       ],
     );
   }
@@ -573,7 +578,7 @@ class _MissingDetailBanner extends StatelessWidget {
             child: Text(
               'Falta descargar el detalle de este Pokémon (descripciones, '
               'grupos huevo, evoluciones, debilidades y juegos). Se completa '
-              'al abrirlo con Internet.'
+              'al abrirlo con Internet.',
             ),
           ),
         ],
@@ -697,7 +702,10 @@ class _EvolutionRow extends StatelessWidget {
                     '${evolution.fromName} → ${evolution.toName}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  Text(condition, style: const TextStyle(color: Colors.black54)),
+                  Text(
+                    condition,
+                    style: const TextStyle(color: Colors.black54),
+                  ),
                 ],
               ),
             ),
@@ -783,7 +791,10 @@ class _Matchups extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -830,6 +841,37 @@ class _Games extends ConsumerWidget {
         for (final name in names)
           Chip(label: Text(name), visualDensity: VisualDensity.compact),
       ],
+    );
+  }
+}
+
+/// Los movimientos van en su propia página: pueden ser cientos y ahí la
+/// lista es virtualizada (solo se construyen las filas visibles).
+class _MovesButton extends StatelessWidget {
+  const _MovesButton({required this.detail});
+
+  final PokemonDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    if (detail.moves.isEmpty) {
+      return _EmptySection(
+        detail.isComplete
+            ? 'No aprende movimientos registrados.'
+            : 'Se descarga al abrirlo con Internet.',
+      );
+    }
+
+    return OutlinedButton.icon(
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          // La forma que se está viendo: cada forma tiene sus movimientos.
+          builder: (_) => PokemonMovesPage(pokemonId: detail.pokemon.id),
+        ),
+      ),
+      icon: const Icon(Icons.flash_on),
+      label: const Text('Ver movimientos'),
     );
   }
 }

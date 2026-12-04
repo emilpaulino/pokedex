@@ -150,6 +150,7 @@ class SpeciesEggGroups extends Table {
 class VersionGroups extends Table {
   IntColumn get id => integer()();
   TextColumn get name => text()();
+  IntColumn get sortOrder => integer()(); // orden de salida (campo order)
 
   @override
   Set<Column> get primaryKey => {id};
@@ -326,4 +327,28 @@ class GameNames extends Table {
 
   @override
   Set<Column> get primaryKey => {gameName, languageCode};
+}
+
+/// El nombre de un movimiento en cada idioma («Placaje», «Tackle»).
+@DataClassName('MoveNameRow')
+class MoveNames extends Table {
+  IntColumn get moveId =>
+      integer().references(Moves, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {moveId, languageCode};
+}
+
+/// El nombre de un grupo de juegos en cada idioma («Rojo / Azul»).
+@DataClassName('VersionGroupNameRow')
+class VersionGroupNames extends Table {
+  IntColumn get versionGroupId =>
+      integer().references(VersionGroups, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {versionGroupId, languageCode};
 }

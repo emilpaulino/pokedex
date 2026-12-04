@@ -236,6 +236,16 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
       for (final g in dto.games)
         PokemonGame(name: g.name, names: LocalizedText(g.names)),
     ],
+    moves: _movesFromDto(dto),
+    versionGroups: [
+      for (final g in dto.versionGroups)
+        VersionGroup(
+          id: g.id,
+          name: g.name,
+          order: g.order,
+          names: LocalizedText(g.names),
+        ),
+    ]..sort((a, b) => a.order.compareTo(b.order)),
     isComplete: true,
   );
 }
@@ -294,6 +304,26 @@ PokemonDetail toPokemonDetailFromRows(PokemonDetailRows rows) {
       for (final g in rows.games)
         PokemonGame(name: g.row.gameName, names: LocalizedText(g.names)),
     ],
+    moves: [
+      for (final m in rows.moves)
+        PokemonMove(
+          name: m.move.name,
+          names: LocalizedText(m.names),
+          type: toPokemonTypeEntity(m.type),
+          versionGroupId: m.row.versionGroupId,
+          learnMethod: m.row.learnMethod,
+          level: m.row.level,
+        ),
+    ],
+    versionGroups: [
+      for (final g in rows.versionGroups)
+        VersionGroup(
+          id: g.row.id,
+          name: g.row.name,
+          order: g.row.sortOrder,
+          names: LocalizedText(g.names),
+        ),
+    ],
     isComplete: rows.isComplete,
   );
 }
@@ -348,7 +378,9 @@ List<PokemonFormNamesCompanion> toPokemonFormNameCompanions(PokemonDto dto) {
 /// Las evoluciones de la cadena que llegó de la API, ordenadas por la
 /// especie a la que evolucionan (igual que desde la base).
 List<PokemonEvolution> _evolutionsFromDto(PokemonDetailDto dto) {
-  final names = {for (final s in dto.chain) s.species.id: s.species.displayName};
+  final names = {
+    for (final s in dto.chain) s.species.id: s.species.displayName,
+  };
   return [
     for (final s in dto.chain)
       if (s.evolvesFromId case final fromId?)
@@ -485,4 +517,108 @@ List<GameNamesCompanion> toGameNameCompanions(PokemonDetailDto dto) {
         ),
   };
   return names.values.toList();
+}
+
+/// Junta cada fila de movimientos con su movimiento (que llegó una sola vez).
+List<PokemonMove> _movesFromDto(PokemonDetailDto dto) {
+  final infos = {for (final m in dto.moveInfos) m.id: m};
+  return [
+    for (final row in dto.moves)
+      if (infos[row.moveId] case final info?)
+        PokemonMove(
+          name: info.name,
+          names: LocalizedText(info.names),
+          type: PokemonType(
+            id: info.typeId,
+            name: info.typeName,
+            names: LocalizedText(info.typeNames),
+          ),
+          versionGroupId: row.versionGroupId,
+          learnMethod: row.learnMethod,
+          level: row.level,
+        ),
+  ];
+}
+
+/// Los tipos de los movimientos, sin repetir (Moves apunta a Types).
+List<TypesCompanion> toMoveTypeCompanions(PokemonDetailDto dto) {
+  final types = <int, TypesCompanion>{
+    for (final m in dto.moveInfos)
+      m.typeId: TypesCompanion(id: Value(m.typeId), name: Value(m.typeName)),
+  };
+  return types.values.toList();
+}
+
+List<TypeNamesCompanion> toMoveTypeNameCompanions(PokemonDetailDto dto) {
+  final names = <String, TypeNamesCompanion>{
+    for (final m in dto.moveInfos)
+      for (final entry in m.typeNames.entries)
+        '${m.typeId}:${entry.key}': TypeNamesCompanion(
+          typeId: Value(m.typeId),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  };
+  return names.values.toList();
+}
+
+List<MovesCompanion> toMoveCompanions(PokemonDetailDto dto) {
+  return [
+    for (final m in dto.moveInfos)
+      MovesCompanion(
+        id: Value(m.id),
+        name: Value(m.name),
+        typeId: Value(m.typeId),
+      ),
+  ];
+}
+
+List<MoveNamesCompanion> toMoveNameCompanions(PokemonDetailDto dto) {
+  return [
+    for (final m in dto.moveInfos)
+      for (final entry in m.names.entries)
+        MoveNamesCompanion(
+          moveId: Value(m.id),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  ];
+}
+
+List<VersionGroupsCompanion> toVersionGroupCompanions(PokemonDetailDto dto) {
+  return [
+    for (final g in dto.versionGroups)
+      VersionGroupsCompanion(
+        id: Value(g.id),
+        name: Value(g.name),
+        sortOrder: Value(g.order),
+      ),
+  ];
+}
+
+List<VersionGroupNamesCompanion> toVersionGroupNameCompanions(
+  PokemonDetailDto dto,
+) {
+  return [
+    for (final g in dto.versionGroups)
+      for (final entry in g.names.entries)
+        VersionGroupNamesCompanion(
+          versionGroupId: Value(g.id),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  ];
+}
+
+List<PokemonMovesCompanion> toPokemonMoveCompanions(PokemonDetailDto dto) {
+  return [
+    for (final m in dto.moves)
+      PokemonMovesCompanion(
+        pokemonId: Value(dto.pokemon.id),
+        moveId: Value(m.moveId),
+        versionGroupId: Value(m.versionGroupId),
+        learnMethod: Value(m.learnMethod),
+        level: Value(m.level),
+      ),
+  ];
 }

@@ -45,6 +45,17 @@ class EfficacyWithType {
   final WithNames<TypeRow> attackingType;
 }
 
+/// Una fila de movimientos con su movimiento, su tipo y los nombres del
+/// movimiento en cada idioma.
+class MoveWithNames {
+  MoveWithNames(this.row, this.move, this.type, this.names);
+
+  final PokemonMoveRow row;
+  final MoveRow move;
+  final WithNames<TypeRow> type;
+  final Map<String, String> names;
+}
+
 /// Lo que guarda la base sobre el detalle de una forma
 class PokemonDetailRows {
   PokemonDetailRows({
@@ -58,6 +69,8 @@ class PokemonDetailRows {
     required this.evolutions,
     required this.efficacies,
     required this.games,
+    required this.moves,
+    required this.versionGroups,
     required this.isComplete,
   });
 
@@ -79,6 +92,13 @@ class PokemonDetailRows {
 
   /// Los juegos en que aparece, con sus nombres.
   final List<WithNames<PokemonGameRow>> games;
+
+  /// Sus movimientos de todos los grupos de juegos.
+  final List<MoveWithNames> moves;
+
+  /// Los grupos de juegos de esos movimientos, del más antiguo al más
+  /// reciente.
+  final List<WithNames<VersionGroupRow>> versionGroups;
 
   final bool isComplete;
 }
@@ -340,7 +360,8 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     final evolutionRows =
         await (_db.select(_db.evolutions)
               ..where(
-                (t) => t.fromSpeciesId.isIn([for (final s in chainSpecies) s.id]),
+                (t) =>
+                    t.fromSpeciesId.isIn([for (final s in chainSpecies) s.id]),
               )
               ..orderBy([(t) => OrderingTerm.asc(t.toSpeciesId)]))
             .get();
@@ -349,12 +370,17 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     ]);
 
     // Lo que le hace cada tipo atacante a sus tipos.
-    final efficacyQuery = _db.select(_db.typeEfficacies).join([
-      innerJoin(
-        _db.types,
-        _db.types.id.equalsExp(_db.typeEfficacies.attackingTypeId),
-      ),
-    ])..where(_db.typeEfficacies.defendingTypeId.isIn([for (final t in types) t.id]));
+    final efficacyQuery =
+        _db.select(_db.typeEfficacies).join([
+          innerJoin(
+            _db.types,
+            _db.types.id.equalsExp(_db.typeEfficacies.attackingTypeId),
+          ),
+        ])..where(
+          _db.typeEfficacies.defendingTypeId.isIn([
+            for (final t in types) t.id,
+          ]),
+        );
     final efficacies = [
       for (final row in await efficacyQuery.get())
         EfficacyWithType(
@@ -373,6 +399,39 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
               ..orderBy([(t) => OrderingTerm.asc(t.versionId)]))
             .get();
     final gameNames = await _gameNames([for (final g in gameRows) g.gameName]);
+
+    // Sus movimientos, con el movimiento y su tipo (un join), y los nombres.
+    final movesQuery = _db.select(_db.pokemonMoves).join([
+      innerJoin(_db.moves, _db.moves.id.equalsExp(_db.pokemonMoves.moveId)),
+      innerJoin(_db.types, _db.types.id.equalsExp(_db.moves.typeId)),
+    ])..where(_db.pokemonMoves.pokemonId.equals(id));
+    final moveRows = await movesQuery.get();
+    final moveIds = {for (final row in moveRows) row.readTable(_db.moves).id};
+    final moveNames = <int, Map<String, String>>{};
+    final moveNamesQuery = _db.select(_db.moveNames)
+      ..where((t) => t.moveId.isIn(moveIds));
+    for (final row in await moveNamesQuery.get()) {
+      moveNames.putIfAbsent(row.moveId, () => {})[row.languageCode] = row.name;
+    }
+
+    // Los grupos de juegos de esos movimientos, con sus nombres.
+    final versionGroupIds = {
+      for (final row in moveRows)
+        row.readTable(_db.pokemonMoves).versionGroupId,
+    };
+    final versionGroupsQuery = _db.select(_db.versionGroups)
+      ..where((t) => t.id.isIn(versionGroupIds))
+      ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]);
+    final versionGroups = await versionGroupsQuery.get();
+    final versionGroupNames = <int, Map<String, String>>{};
+    final versionGroupNamesQuery = _db.select(_db.versionGroupNames)
+      ..where((t) => t.versionGroupId.isIn(versionGroupIds));
+    for (final row in await versionGroupNamesQuery.get()) {
+      versionGroupNames.putIfAbsent(
+        row.versionGroupId,
+        () => {},
+      )[row.languageCode] = row.name;
+    }
 
     // Si el detalle de esta forma ya se descargó alguna vez.
     final downloaded = await getSyncMetadata(_detailKey(id));
@@ -403,18 +462,38 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       ],
       chainSpecies: chainSpecies,
       evolutions: [
-        for (final e in evolutionRows) WithNames(e, itemNames[e.item] ?? const {}),
+        for (final e in evolutionRows)
+          WithNames(e, itemNames[e.item] ?? const {}),
       ],
       efficacies: efficacies,
       games: [
-        for (final g in gameRows) WithNames(g, gameNames[g.gameName] ?? const {}),
+        for (final g in gameRows)
+          WithNames(g, gameNames[g.gameName] ?? const {}),
+      ],
+      moves: [
+        for (final row in moveRows)
+          MoveWithNames(
+            row.readTable(_db.pokemonMoves),
+            row.readTable(_db.moves),
+            WithNames(
+              row.readTable(_db.types),
+              typeNames[row.readTable(_db.types).id] ?? const {},
+            ),
+            moveNames[row.readTable(_db.moves).id] ?? const {},
+          ),
+      ],
+      versionGroups: [
+        for (final group in versionGroups)
+          WithNames(group, versionGroupNames[group.id] ?? const {}),
       ],
       isComplete: downloaded != null,
     );
   }
 
   /// Los nombres de esos objetos en cada idioma, por nombre interno.
-  Future<Map<String, Map<String, String>>> _itemNames(List<String> items) async {
+  Future<Map<String, Map<String, String>>> _itemNames(
+    List<String> items,
+  ) async {
     final query = _db.select(_db.itemNames)
       ..where((t) => t.itemName.isIn(items));
     final names = <String, Map<String, String>>{};
@@ -425,7 +504,9 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
   }
 
   /// Los nombres de esos juegos en cada idioma, por nombre interno.
-  Future<Map<String, Map<String, String>>> _gameNames(List<String> games) async {
+  Future<Map<String, Map<String, String>>> _gameNames(
+    List<String> games,
+  ) async {
     final query = _db.select(_db.gameNames)
       ..where((t) => t.gameName.isIn(games));
     final names = <String, Map<String, String>>{};
@@ -569,6 +650,7 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
           _writeEvolutions(batch, dto, syncedAt);
           _writeEfficacies(batch, dto);
           _writeGames(batch, dto);
+          _writeMoves(batch, dto);
 
           // La marca de que el detalle de esta forma ya se descargó.
           batch.insertAllOnConflictUpdate(_db.syncMetadata, [
@@ -690,6 +772,38 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
     batch.deleteWhere(_db.pokemonGames, (t) => t.pokemonId.equals(pokemonId));
     batch.insertAll(_db.pokemonGames, toPokemonGameCompanions(dto));
     batch.insertAllOnConflictUpdate(_db.gameNames, toGameNameCompanions(dto));
+  }
+
+  /// Los movimientos de la forma (reemplazados). Antes, lo que esas filas
+  /// necesitan por las claves foráneas: los tipos de los movimientos, los
+  /// movimientos y los grupos de juegos, con sus nombres.
+  void _writeMoves(Batch batch, PokemonDetailDto dto) {
+    final pokemonId = dto.pokemon.id;
+
+    batch.insertAllOnConflictUpdate(_db.types, toMoveTypeCompanions(dto));
+    batch.insertAllOnConflictUpdate(
+      _db.typeNames,
+      toMoveTypeNameCompanions(dto),
+    );
+    batch.insertAllOnConflictUpdate(_db.moves, toMoveCompanions(dto));
+    batch.insertAllOnConflictUpdate(_db.moveNames, toMoveNameCompanions(dto));
+    batch.insertAllOnConflictUpdate(
+      _db.versionGroups,
+      toVersionGroupCompanions(dto),
+    );
+    batch.insertAllOnConflictUpdate(
+      _db.versionGroupNames,
+      toVersionGroupNameCompanions(dto),
+    );
+
+    batch.deleteWhere(_db.pokemonMoves, (t) => t.pokemonId.equals(pokemonId));
+    // insertOrIgnore: si la API repite una fila igual, no rompe la
+    // transacción.
+    batch.insertAll(
+      _db.pokemonMoves,
+      toPokemonMoveCompanions(dto),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   @override

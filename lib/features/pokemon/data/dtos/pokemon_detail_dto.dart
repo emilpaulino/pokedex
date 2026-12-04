@@ -10,6 +10,9 @@ class PokemonDetailDto {
     required this.chain,
     required this.efficacies,
     required this.games,
+    required this.moves,
+    required this.moveInfos,
+    required this.versionGroups,
   });
 
   final PokemonDto pokemon;
@@ -32,6 +35,15 @@ class PokemonDetailDto {
 
   /// Los juegos en que aparece, en orden de salida.
   final List<GameDto> games;
+
+  /// Qué movimiento aprende, en qué grupo de juegos, cómo y a qué nivel.
+  final List<PokemonMoveDto> moves;
+
+  /// Cada movimiento una sola vez, con su tipo y sus nombres.
+  final List<MoveDto> moveInfos;
+
+  /// Cada grupo de juegos una sola vez, con su orden y sus nombres.
+  final List<VersionGroupDto> versionGroups;
 
   factory PokemonDetailDto.fromJson(Map<String, dynamic> json) {
     final descriptions = <int, Map<String, String>>{};
@@ -88,6 +100,24 @@ class PokemonDetailDto {
         ),
     ]..sort((a, b) => a.versionId.compareTo(b.versionId));
 
+    final moves = [
+      for (final item in json['moveRows'] as List<dynamic>)
+        PokemonMoveDto.fromJson(item as Map<String, dynamic>),
+    ];
+    final moveInfos = [
+      for (final item in json['moveDetails'] as List<dynamic>)
+        MoveDto.fromJson(
+          (item as Map<String, dynamic>)['move'] as Map<String, dynamic>,
+        ),
+    ];
+    final versionGroups = [
+      for (final item in json['moveVersionGroups'] as List<dynamic>)
+        VersionGroupDto.fromJson(
+          (item as Map<String, dynamic>)['versiongroup']
+              as Map<String, dynamic>,
+        ),
+    ];
+
     return PokemonDetailDto(
       pokemon: PokemonDto.fromJson(json),
       abilityDescriptions: descriptions,
@@ -97,6 +127,9 @@ class PokemonDetailDto {
       chain: chain,
       efficacies: efficacies,
       games: games,
+      moves: moves,
+      moveInfos: moveInfos,
+      versionGroups: versionGroups,
     );
   }
 }
@@ -259,6 +292,100 @@ class GameDto {
       versionId: json['id'] as int,
       name: json['name'] as String,
       names: parseLocalizedNames(json['versionnames'] as List<dynamic>?),
+    );
+  }
+}
+
+/// Una fila de movimientos: solo ids, el método y el nivel.
+class PokemonMoveDto {
+  const PokemonMoveDto({
+    required this.moveId,
+    required this.versionGroupId,
+    required this.learnMethod,
+    required this.level,
+  });
+
+  final int moveId;
+  final int versionGroupId;
+  final String learnMethod; // level-up, machine, tutor, egg
+  final int level; // 0 si no se aprende por nivel
+
+  factory PokemonMoveDto.fromJson(Map<String, dynamic> json) {
+    final method = json['movelearnmethod'] as Map<String, dynamic>;
+    return PokemonMoveDto(
+      moveId: json['move_id'] as int,
+      versionGroupId: json['version_group_id'] as int,
+      learnMethod: method['name'] as String,
+      level: json['level'] as int,
+    );
+  }
+}
+
+/// Un movimiento con su tipo y sus nombres.
+class MoveDto {
+  const MoveDto({
+    required this.id,
+    required this.name,
+    required this.typeId,
+    required this.typeName,
+    required this.typeNames,
+    required this.names,
+  });
+
+  final int id;
+  final String name; // tackle
+  final int typeId;
+  final String typeName;
+  final Map<String, String> typeNames;
+  final Map<String, String> names;
+
+  factory MoveDto.fromJson(Map<String, dynamic> json) {
+    final type = json['type'] as Map<String, dynamic>;
+    return MoveDto(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      typeId: type['id'] as int,
+      typeName: type['name'] as String,
+      typeNames: parseLocalizedNames(type['typenames'] as List<dynamic>?),
+      names: parseLocalizedNames(json['movenames'] as List<dynamic>?),
+    );
+  }
+}
+
+/// Un grupo de juegos (red-blue). Su nombre en cada idioma se arma con los
+/// nombres de sus versiones: «Rojo / Azul».
+class VersionGroupDto {
+  const VersionGroupDto({
+    required this.id,
+    required this.name,
+    required this.order,
+    required this.names,
+  });
+
+  final int id;
+  final String name;
+  final int order;
+  final Map<String, String> names;
+
+  factory VersionGroupDto.fromJson(Map<String, dynamic> json) {
+    final versionNames = <String, List<String>>{};
+    for (final version in json['versions'] as List<dynamic>) {
+      final texts = parseLocalizedNames(
+        (version as Map<String, dynamic>)['versionnames'] as List<dynamic>?,
+      );
+      texts.forEach((language, name) {
+        versionNames.putIfAbsent(language, () => []).add(name);
+      });
+    }
+
+    return VersionGroupDto(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      order: json['order'] as int,
+      names: {
+        for (final entry in versionNames.entries)
+          entry.key: entry.value.join(' / '),
+      },
     );
   }
 }

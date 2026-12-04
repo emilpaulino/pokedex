@@ -129,6 +129,51 @@ class PokemonGame {
   final LocalizedText names;
 }
 
+/// Un movimiento que aprende la forma en un grupo de juegos (RF-DET-05).
+class PokemonMove {
+  const PokemonMove({
+    required this.name,
+    required this.type,
+    required this.versionGroupId,
+    required this.learnMethod,
+    required this.level,
+    this.names = const LocalizedText.empty(),
+  });
+
+  /// Nombre interno de la API («tackle»).
+  final String name;
+
+  /// Nombre en cada idioma («Placaje», «Tackle»).
+  final LocalizedText names;
+  final PokemonType type;
+  final int versionGroupId;
+
+  /// level-up, machine, tutor o egg.
+  final String learnMethod;
+
+  /// Nivel al que lo aprende; 0 si no es por nivel.
+  final int level;
+}
+
+/// Un grupo de juegos («Rojo / Azul»): los movimientos cambian por grupo.
+class VersionGroup {
+  const VersionGroup({
+    required this.id,
+    required this.name,
+    required this.order,
+    this.names = const LocalizedText.empty(),
+  });
+
+  final int id;
+
+  /// Nombre interno de la API («red-blue»).
+  final String name;
+
+  /// Orden de salida: el mayor es el más reciente.
+  final int order;
+  final LocalizedText names;
+}
+
 class PokemonDetail {
   const PokemonDetail({
     required this.pokemon,
@@ -141,6 +186,8 @@ class PokemonDetail {
     required this.evolutions,
     required this.matchups,
     required this.games,
+    required this.moves,
+    required this.versionGroups,
     required this.isComplete,
   });
 
@@ -161,6 +208,13 @@ class PokemonDetail {
 
   /// Los juegos en que aparece, en orden de salida.
   final List<PokemonGame> games;
+
+  /// Todos sus movimientos, de todos los grupos de juegos.
+  final List<PokemonMove> moves;
+
+  /// Los grupos de juegos en que aprende movimientos, del más antiguo al más
+  /// reciente.
+  final List<VersionGroup> versionGroups;
   final bool isComplete;
   PokemonForm? get currentForm =>
       forms.where((form) => form.id == pokemon.id).firstOrNull;

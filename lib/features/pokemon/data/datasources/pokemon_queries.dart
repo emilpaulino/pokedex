@@ -105,7 +105,16 @@ query FetchPokemonList(
 /// El detalle: los campos comunes, las variedades de la especie (selector de
 /// formas), los egg groups, la descripción de cada habilidad, la cadena de
 /// evolución, la efectividad de cada tipo atacante contra sus tipos y los
-/// juegos en que aparece.
+/// juegos en que aparece, y los movimientos.
+///
+/// Los movimientos se piden en tres partes para no repetir datos: Eevee tiene
+/// 957 filas, y si cada fila trajera el movimiento y el juego completos la
+/// respuesta sería varias veces más grande.
+/// - moveRows: cada fila con solo ids, método y nivel;
+/// - moveDetails: cada movimiento una sola vez (distinct_on), con su tipo y
+///   sus nombres;
+/// - moveVersionGroups: cada grupo de juegos una sola vez, con su orden y los
+///   nombres de sus versiones.
 const fetchPokemonDetailQuery =
     r'''
 query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
@@ -200,6 +209,61 @@ query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
           name
           language {
             name
+          }
+        }
+      }
+    }
+    moveRows: pokemonmoves(
+      where: {movelearnmethod: {name: {_in: ["level-up", "machine", "tutor", "egg"]}}}
+    ) {
+      level
+      move_id
+      version_group_id
+      movelearnmethod {
+        name
+      }
+    }
+    moveDetails: pokemonmoves(
+      where: {movelearnmethod: {name: {_in: ["level-up", "machine", "tutor", "egg"]}}}
+      distinct_on: move_id
+      order_by: {move_id: asc}
+    ) {
+      move {
+        id
+        name
+        type {
+          id
+          name
+          typenames(where: {language: {name: {_in: $languages}}}) {
+            name
+            language {
+              name
+            }
+          }
+        }
+        movenames(where: {language: {name: {_in: $languages}}}) {
+          name
+          language {
+            name
+          }
+        }
+      }
+    }
+    moveVersionGroups: pokemonmoves(
+      where: {movelearnmethod: {name: {_in: ["level-up", "machine", "tutor", "egg"]}}}
+      distinct_on: version_group_id
+      order_by: {version_group_id: asc}
+    ) {
+      versiongroup {
+        id
+        name
+        order
+        versions(order_by: {id: asc}) {
+          versionnames(where: {language: {name: {_in: $languages}}}) {
+            name
+            language {
+              name
+            }
           }
         }
       }
