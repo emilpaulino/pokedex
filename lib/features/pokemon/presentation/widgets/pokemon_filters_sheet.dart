@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/l10n/app_language_provider.dart';
 import '../../domain/entities/pokemon_type.dart';
 import '../../domain/repositories/pokemon_repository.dart';
 import '../providers/pokemon_filters_provider.dart';
+import '../utils/formatters.dart';
 
 /// Hoja inferior con el orden y los filtros por tipo y generación.
 class PokemonFiltersSheet extends ConsumerWidget {
@@ -12,6 +14,7 @@ class PokemonFiltersSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
     final filters = ref.watch(pokemonFiltersProvider);
     final notifier = ref.read(pokemonFiltersProvider.notifier);
 
@@ -73,7 +76,7 @@ class PokemonFiltersSheet extends ConsumerWidget {
                         backgroundColor:
                         pokemonTypeColors[type.name] ?? cardFallbackColor,
                       ),
-                      label: Text(_capitalize(type.name)),
+                      label: Text(localizedName(type.names, type.name, language)),
                       selected: filters.typeId == type.id,
                       onSelected: (_) => notifier.toggleType(type.id),
                     ),
@@ -116,6 +119,3 @@ class _NoOptions extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String text) =>
-    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/l10n/app_language_provider.dart';
 import '../../domain/entities/pokemon.dart';
 import '../utils/formatters.dart';
 import 'pokemon_image.dart';
@@ -7,7 +9,7 @@ import 'type_chip.dart';
 
 const _imageSize = 96.0;
 
-class PokemonCard extends StatelessWidget {
+class PokemonCard extends ConsumerWidget {
   const PokemonCard({
     super.key,
     required this.pokemon,
@@ -20,10 +22,13 @@ class PokemonCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
     final textTheme = Theme.of(context).textTheme;
     final number = formatDexNumber(pokemon.nationalDexNumber);
-    final typeNames = pokemon.types.map((t) => formatApiName(t.name)).join(', ');
+    final typeNames = pokemon.types
+        .map((t) => localizedName(t.names, t.name, language))
+        .join(', ');
 
     return Semantics(
       button: onTap != null,
@@ -68,7 +73,7 @@ class PokemonCard extends StatelessWidget {
                         runSpacing: 4,
                         children: [
                           for (final type in pokemon.types)
-                            TypeChip(name: type.name),
+                            TypeChip(type: type),
                         ],
                       ),
                     ],

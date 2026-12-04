@@ -1615,6 +1615,276 @@ class TypesCompanion extends UpdateCompanion<TypeRow> {
   }
 }
 
+class $TypeNamesTable extends TypeNames
+    with TableInfo<$TypeNamesTable, TypeNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TypeNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _typeIdMeta = const VerificationMeta('typeId');
+  @override
+  late final GeneratedColumn<int> typeId = GeneratedColumn<int>(
+    'type_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES types (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _languageCodeMeta = const VerificationMeta(
+    'languageCode',
+  );
+  @override
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+    'language_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [typeId, languageCode, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'type_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TypeNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('type_id')) {
+      context.handle(
+        _typeIdMeta,
+        typeId.isAcceptableOrUnknown(data['type_id']!, _typeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeIdMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+        _languageCodeMeta,
+        languageCode.isAcceptableOrUnknown(
+          data['language_code']!,
+          _languageCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {typeId, languageCode};
+  @override
+  TypeNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TypeNameRow(
+      typeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}type_id'],
+      )!,
+      languageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $TypeNamesTable createAlias(String alias) {
+    return $TypeNamesTable(attachedDatabase, alias);
+  }
+}
+
+class TypeNameRow extends DataClass implements Insertable<TypeNameRow> {
+  final int typeId;
+  final String languageCode;
+  final String name;
+  const TypeNameRow({
+    required this.typeId,
+    required this.languageCode,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['type_id'] = Variable<int>(typeId);
+    map['language_code'] = Variable<String>(languageCode);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  TypeNamesCompanion toCompanion(bool nullToAbsent) {
+    return TypeNamesCompanion(
+      typeId: Value(typeId),
+      languageCode: Value(languageCode),
+      name: Value(name),
+    );
+  }
+
+  factory TypeNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TypeNameRow(
+      typeId: serializer.fromJson<int>(json['typeId']),
+      languageCode: serializer.fromJson<String>(json['languageCode']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'typeId': serializer.toJson<int>(typeId),
+      'languageCode': serializer.toJson<String>(languageCode),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  TypeNameRow copyWith({int? typeId, String? languageCode, String? name}) =>
+      TypeNameRow(
+        typeId: typeId ?? this.typeId,
+        languageCode: languageCode ?? this.languageCode,
+        name: name ?? this.name,
+      );
+  TypeNameRow copyWithCompanion(TypeNamesCompanion data) {
+    return TypeNameRow(
+      typeId: data.typeId.present ? data.typeId.value : this.typeId,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TypeNameRow(')
+          ..write('typeId: $typeId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(typeId, languageCode, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TypeNameRow &&
+          other.typeId == this.typeId &&
+          other.languageCode == this.languageCode &&
+          other.name == this.name);
+}
+
+class TypeNamesCompanion extends UpdateCompanion<TypeNameRow> {
+  final Value<int> typeId;
+  final Value<String> languageCode;
+  final Value<String> name;
+  final Value<int> rowid;
+  const TypeNamesCompanion({
+    this.typeId = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TypeNamesCompanion.insert({
+    required int typeId,
+    required String languageCode,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : typeId = Value(typeId),
+       languageCode = Value(languageCode),
+       name = Value(name);
+  static Insertable<TypeNameRow> custom({
+    Expression<int>? typeId,
+    Expression<String>? languageCode,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (typeId != null) 'type_id': typeId,
+      if (languageCode != null) 'language_code': languageCode,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TypeNamesCompanion copyWith({
+    Value<int>? typeId,
+    Value<String>? languageCode,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return TypeNamesCompanion(
+      typeId: typeId ?? this.typeId,
+      languageCode: languageCode ?? this.languageCode,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (typeId.present) {
+      map['type_id'] = Variable<int>(typeId.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TypeNamesCompanion(')
+          ..write('typeId: $typeId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $PokemonTypesTable extends PokemonTypes
     with TableInfo<$PokemonTypesTable, PokemonTypeRow> {
   @override
@@ -1907,19 +2177,8 @@ class $AbilitiesTable extends Abilities
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _effectSummaryMeta = const VerificationMeta(
-    'effectSummary',
-  );
   @override
-  late final GeneratedColumn<String> effectSummary = GeneratedColumn<String>(
-    'effect_summary',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [id, name, effectSummary];
+  List<GeneratedColumn> get $columns => [id, name];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1943,15 +2202,6 @@ class $AbilitiesTable extends Abilities
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('effect_summary')) {
-      context.handle(
-        _effectSummaryMeta,
-        effectSummary.isAcceptableOrUnknown(
-          data['effect_summary']!,
-          _effectSummaryMeta,
-        ),
-      );
-    }
     return context;
   }
 
@@ -1969,10 +2219,6 @@ class $AbilitiesTable extends Abilities
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      effectSummary: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}effect_summary'],
-      ),
     );
   }
 
@@ -1985,27 +2231,17 @@ class $AbilitiesTable extends Abilities
 class AbilityRow extends DataClass implements Insertable<AbilityRow> {
   final int id;
   final String name;
-  final String? effectSummary;
-  const AbilityRow({required this.id, required this.name, this.effectSummary});
+  const AbilityRow({required this.id, required this.name});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
-    if (!nullToAbsent || effectSummary != null) {
-      map['effect_summary'] = Variable<String>(effectSummary);
-    }
     return map;
   }
 
   AbilitiesCompanion toCompanion(bool nullToAbsent) {
-    return AbilitiesCompanion(
-      id: Value(id),
-      name: Value(name),
-      effectSummary: effectSummary == null && nullToAbsent
-          ? const Value.absent()
-          : Value(effectSummary),
-    );
+    return AbilitiesCompanion(id: Value(id), name: Value(name));
   }
 
   factory AbilityRow.fromJson(
@@ -2016,7 +2252,6 @@ class AbilityRow extends DataClass implements Insertable<AbilityRow> {
     return AbilityRow(
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
-      effectSummary: serializer.fromJson<String?>(json['effectSummary']),
     );
   }
   @override
@@ -2025,28 +2260,15 @@ class AbilityRow extends DataClass implements Insertable<AbilityRow> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
-      'effectSummary': serializer.toJson<String?>(effectSummary),
     };
   }
 
-  AbilityRow copyWith({
-    int? id,
-    String? name,
-    Value<String?> effectSummary = const Value.absent(),
-  }) => AbilityRow(
-    id: id ?? this.id,
-    name: name ?? this.name,
-    effectSummary: effectSummary.present
-        ? effectSummary.value
-        : this.effectSummary,
-  );
+  AbilityRow copyWith({int? id, String? name}) =>
+      AbilityRow(id: id ?? this.id, name: name ?? this.name);
   AbilityRow copyWithCompanion(AbilitiesCompanion data) {
     return AbilityRow(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      effectSummary: data.effectSummary.present
-          ? data.effectSummary.value
-          : this.effectSummary,
     );
   }
 
@@ -2054,59 +2276,42 @@ class AbilityRow extends DataClass implements Insertable<AbilityRow> {
   String toString() {
     return (StringBuffer('AbilityRow(')
           ..write('id: $id, ')
-          ..write('name: $name, ')
-          ..write('effectSummary: $effectSummary')
+          ..write('name: $name')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, effectSummary);
+  int get hashCode => Object.hash(id, name);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is AbilityRow &&
-          other.id == this.id &&
-          other.name == this.name &&
-          other.effectSummary == this.effectSummary);
+      (other is AbilityRow && other.id == this.id && other.name == this.name);
 }
 
 class AbilitiesCompanion extends UpdateCompanion<AbilityRow> {
   final Value<int> id;
   final Value<String> name;
-  final Value<String?> effectSummary;
   const AbilitiesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
-    this.effectSummary = const Value.absent(),
   });
   AbilitiesCompanion.insert({
     this.id = const Value.absent(),
     required String name,
-    this.effectSummary = const Value.absent(),
   }) : name = Value(name);
   static Insertable<AbilityRow> custom({
     Expression<int>? id,
     Expression<String>? name,
-    Expression<String>? effectSummary,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
-      if (effectSummary != null) 'effect_summary': effectSummary,
     });
   }
 
-  AbilitiesCompanion copyWith({
-    Value<int>? id,
-    Value<String>? name,
-    Value<String?>? effectSummary,
-  }) {
-    return AbilitiesCompanion(
-      id: id ?? this.id,
-      name: name ?? this.name,
-      effectSummary: effectSummary ?? this.effectSummary,
-    );
+  AbilitiesCompanion copyWith({Value<int>? id, Value<String>? name}) {
+    return AbilitiesCompanion(id: id ?? this.id, name: name ?? this.name);
   }
 
   @override
@@ -2118,9 +2323,6 @@ class AbilitiesCompanion extends UpdateCompanion<AbilityRow> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (effectSummary.present) {
-      map['effect_summary'] = Variable<String>(effectSummary.value);
-    }
     return map;
   }
 
@@ -2128,8 +2330,339 @@ class AbilitiesCompanion extends UpdateCompanion<AbilityRow> {
   String toString() {
     return (StringBuffer('AbilitiesCompanion(')
           ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AbilityNamesTable extends AbilityNames
+    with TableInfo<$AbilityNamesTable, AbilityNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AbilityNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _abilityIdMeta = const VerificationMeta(
+    'abilityId',
+  );
+  @override
+  late final GeneratedColumn<int> abilityId = GeneratedColumn<int>(
+    'ability_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES abilities (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _languageCodeMeta = const VerificationMeta(
+    'languageCode',
+  );
+  @override
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+    'language_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    abilityId,
+    languageCode,
+    name,
+    description,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ability_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AbilityNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('ability_id')) {
+      context.handle(
+        _abilityIdMeta,
+        abilityId.isAcceptableOrUnknown(data['ability_id']!, _abilityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_abilityIdMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+        _languageCodeMeta,
+        languageCode.isAcceptableOrUnknown(
+          data['language_code']!,
+          _languageCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {abilityId, languageCode};
+  @override
+  AbilityNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AbilityNameRow(
+      abilityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ability_id'],
+      )!,
+      languageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+    );
+  }
+
+  @override
+  $AbilityNamesTable createAlias(String alias) {
+    return $AbilityNamesTable(attachedDatabase, alias);
+  }
+}
+
+class AbilityNameRow extends DataClass implements Insertable<AbilityNameRow> {
+  final int abilityId;
+  final String languageCode;
+  final String name;
+  final String? description;
+  const AbilityNameRow({
+    required this.abilityId,
+    required this.languageCode,
+    required this.name,
+    this.description,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['ability_id'] = Variable<int>(abilityId);
+    map['language_code'] = Variable<String>(languageCode);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    return map;
+  }
+
+  AbilityNamesCompanion toCompanion(bool nullToAbsent) {
+    return AbilityNamesCompanion(
+      abilityId: Value(abilityId),
+      languageCode: Value(languageCode),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+    );
+  }
+
+  factory AbilityNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AbilityNameRow(
+      abilityId: serializer.fromJson<int>(json['abilityId']),
+      languageCode: serializer.fromJson<String>(json['languageCode']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'abilityId': serializer.toJson<int>(abilityId),
+      'languageCode': serializer.toJson<String>(languageCode),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+    };
+  }
+
+  AbilityNameRow copyWith({
+    int? abilityId,
+    String? languageCode,
+    String? name,
+    Value<String?> description = const Value.absent(),
+  }) => AbilityNameRow(
+    abilityId: abilityId ?? this.abilityId,
+    languageCode: languageCode ?? this.languageCode,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+  );
+  AbilityNameRow copyWithCompanion(AbilityNamesCompanion data) {
+    return AbilityNameRow(
+      abilityId: data.abilityId.present ? data.abilityId.value : this.abilityId,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbilityNameRow(')
+          ..write('abilityId: $abilityId, ')
+          ..write('languageCode: $languageCode, ')
           ..write('name: $name, ')
-          ..write('effectSummary: $effectSummary')
+          ..write('description: $description')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(abilityId, languageCode, name, description);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AbilityNameRow &&
+          other.abilityId == this.abilityId &&
+          other.languageCode == this.languageCode &&
+          other.name == this.name &&
+          other.description == this.description);
+}
+
+class AbilityNamesCompanion extends UpdateCompanion<AbilityNameRow> {
+  final Value<int> abilityId;
+  final Value<String> languageCode;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<int> rowid;
+  const AbilityNamesCompanion({
+    this.abilityId = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AbilityNamesCompanion.insert({
+    required int abilityId,
+    required String languageCode,
+    required String name,
+    this.description = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : abilityId = Value(abilityId),
+       languageCode = Value(languageCode),
+       name = Value(name);
+  static Insertable<AbilityNameRow> custom({
+    Expression<int>? abilityId,
+    Expression<String>? languageCode,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (abilityId != null) 'ability_id': abilityId,
+      if (languageCode != null) 'language_code': languageCode,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AbilityNamesCompanion copyWith({
+    Value<int>? abilityId,
+    Value<String>? languageCode,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<int>? rowid,
+  }) {
+    return AbilityNamesCompanion(
+      abilityId: abilityId ?? this.abilityId,
+      languageCode: languageCode ?? this.languageCode,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (abilityId.present) {
+      map['ability_id'] = Variable<int>(abilityId.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AbilityNamesCompanion(')
+          ..write('abilityId: $abilityId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3082,6 +3615,286 @@ class EggGroupsCompanion extends UpdateCompanion<EggGroupRow> {
     return (StringBuffer('EggGroupsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EggGroupNamesTable extends EggGroupNames
+    with TableInfo<$EggGroupNamesTable, EggGroupNameRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EggGroupNamesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _eggGroupIdMeta = const VerificationMeta(
+    'eggGroupId',
+  );
+  @override
+  late final GeneratedColumn<int> eggGroupId = GeneratedColumn<int>(
+    'egg_group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES egg_groups (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _languageCodeMeta = const VerificationMeta(
+    'languageCode',
+  );
+  @override
+  late final GeneratedColumn<String> languageCode = GeneratedColumn<String>(
+    'language_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [eggGroupId, languageCode, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'egg_group_names';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EggGroupNameRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('egg_group_id')) {
+      context.handle(
+        _eggGroupIdMeta,
+        eggGroupId.isAcceptableOrUnknown(
+          data['egg_group_id']!,
+          _eggGroupIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_eggGroupIdMeta);
+    }
+    if (data.containsKey('language_code')) {
+      context.handle(
+        _languageCodeMeta,
+        languageCode.isAcceptableOrUnknown(
+          data['language_code']!,
+          _languageCodeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_languageCodeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {eggGroupId, languageCode};
+  @override
+  EggGroupNameRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EggGroupNameRow(
+      eggGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}egg_group_id'],
+      )!,
+      languageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language_code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $EggGroupNamesTable createAlias(String alias) {
+    return $EggGroupNamesTable(attachedDatabase, alias);
+  }
+}
+
+class EggGroupNameRow extends DataClass implements Insertable<EggGroupNameRow> {
+  final int eggGroupId;
+  final String languageCode;
+  final String name;
+  const EggGroupNameRow({
+    required this.eggGroupId,
+    required this.languageCode,
+    required this.name,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['egg_group_id'] = Variable<int>(eggGroupId);
+    map['language_code'] = Variable<String>(languageCode);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  EggGroupNamesCompanion toCompanion(bool nullToAbsent) {
+    return EggGroupNamesCompanion(
+      eggGroupId: Value(eggGroupId),
+      languageCode: Value(languageCode),
+      name: Value(name),
+    );
+  }
+
+  factory EggGroupNameRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EggGroupNameRow(
+      eggGroupId: serializer.fromJson<int>(json['eggGroupId']),
+      languageCode: serializer.fromJson<String>(json['languageCode']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'eggGroupId': serializer.toJson<int>(eggGroupId),
+      'languageCode': serializer.toJson<String>(languageCode),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  EggGroupNameRow copyWith({
+    int? eggGroupId,
+    String? languageCode,
+    String? name,
+  }) => EggGroupNameRow(
+    eggGroupId: eggGroupId ?? this.eggGroupId,
+    languageCode: languageCode ?? this.languageCode,
+    name: name ?? this.name,
+  );
+  EggGroupNameRow copyWithCompanion(EggGroupNamesCompanion data) {
+    return EggGroupNameRow(
+      eggGroupId: data.eggGroupId.present
+          ? data.eggGroupId.value
+          : this.eggGroupId,
+      languageCode: data.languageCode.present
+          ? data.languageCode.value
+          : this.languageCode,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EggGroupNameRow(')
+          ..write('eggGroupId: $eggGroupId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(eggGroupId, languageCode, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EggGroupNameRow &&
+          other.eggGroupId == this.eggGroupId &&
+          other.languageCode == this.languageCode &&
+          other.name == this.name);
+}
+
+class EggGroupNamesCompanion extends UpdateCompanion<EggGroupNameRow> {
+  final Value<int> eggGroupId;
+  final Value<String> languageCode;
+  final Value<String> name;
+  final Value<int> rowid;
+  const EggGroupNamesCompanion({
+    this.eggGroupId = const Value.absent(),
+    this.languageCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EggGroupNamesCompanion.insert({
+    required int eggGroupId,
+    required String languageCode,
+    required String name,
+    this.rowid = const Value.absent(),
+  }) : eggGroupId = Value(eggGroupId),
+       languageCode = Value(languageCode),
+       name = Value(name);
+  static Insertable<EggGroupNameRow> custom({
+    Expression<int>? eggGroupId,
+    Expression<String>? languageCode,
+    Expression<String>? name,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (eggGroupId != null) 'egg_group_id': eggGroupId,
+      if (languageCode != null) 'language_code': languageCode,
+      if (name != null) 'name': name,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EggGroupNamesCompanion copyWith({
+    Value<int>? eggGroupId,
+    Value<String>? languageCode,
+    Value<String>? name,
+    Value<int>? rowid,
+  }) {
+    return EggGroupNamesCompanion(
+      eggGroupId: eggGroupId ?? this.eggGroupId,
+      languageCode: languageCode ?? this.languageCode,
+      name: name ?? this.name,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (eggGroupId.present) {
+      map['egg_group_id'] = Variable<int>(eggGroupId.value);
+    }
+    if (languageCode.present) {
+      map['language_code'] = Variable<String>(languageCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EggGroupNamesCompanion(')
+          ..write('eggGroupId: $eggGroupId, ')
+          ..write('languageCode: $languageCode, ')
+          ..write('name: $name, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -6298,13 +7111,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PokemonSpeciesTable pokemonSpecies = $PokemonSpeciesTable(this);
   late final $PokemonsTable pokemons = $PokemonsTable(this);
   late final $TypesTable types = $TypesTable(this);
+  late final $TypeNamesTable typeNames = $TypeNamesTable(this);
   late final $PokemonTypesTable pokemonTypes = $PokemonTypesTable(this);
   late final $AbilitiesTable abilities = $AbilitiesTable(this);
+  late final $AbilityNamesTable abilityNames = $AbilityNamesTable(this);
   late final $PokemonAbilitiesTable pokemonAbilities = $PokemonAbilitiesTable(
     this,
   );
   late final $EvolutionsTable evolutions = $EvolutionsTable(this);
   late final $EggGroupsTable eggGroups = $EggGroupsTable(this);
+  late final $EggGroupNamesTable eggGroupNames = $EggGroupNamesTable(this);
   late final $SpeciesEggGroupsTable speciesEggGroups = $SpeciesEggGroupsTable(
     this,
   );
@@ -6367,11 +7183,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pokemonSpecies,
     pokemons,
     types,
+    typeNames,
     pokemonTypes,
     abilities,
+    abilityNames,
     pokemonAbilities,
     evolutions,
     eggGroups,
+    eggGroupNames,
     speciesEggGroups,
     versionGroups,
     moves,
@@ -6399,10 +7218,24 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'types',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('type_names', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'pokemons',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('pokemon_types', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'abilities',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('ability_names', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -6424,6 +7257,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('evolutions', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'egg_groups',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('egg_group_names', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8214,6 +9054,24 @@ final class $$TypesTableReferences
     extends BaseReferences<_$AppDatabase, $TypesTable, TypeRow> {
   $$TypesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$TypeNamesTable, List<TypeNameRow>>
+  _typeNamesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.typeNames,
+    aliasName: 'types__id__type_names__type_id',
+  );
+
+  $$TypeNamesTableProcessedTableManager get typeNamesRefs {
+    final manager = $$TypeNamesTableTableManager(
+      $_db,
+      $_db.typeNames,
+    ).filter((f) => f.typeId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_typeNamesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PokemonTypesTable, List<PokemonTypeRow>>
   _pokemonTypesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.pokemonTypes,
@@ -8305,6 +9163,31 @@ class $$TypesTableFilterComposer extends Composer<_$AppDatabase, $TypesTable> {
     column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> typeNamesRefs(
+    Expression<bool> Function($$TypeNamesTableFilterComposer f) f,
+  ) {
+    final $$TypeNamesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.typeNames,
+      getReferencedColumn: (t) => t.typeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TypeNamesTableFilterComposer(
+            $db: $db,
+            $table: $db.typeNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> pokemonTypesRefs(
     Expression<bool> Function($$PokemonTypesTableFilterComposer f) f,
@@ -8442,6 +9325,31 @@ class $$TypesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  Expression<T> typeNamesRefs<T extends Object>(
+    Expression<T> Function($$TypeNamesTableAnnotationComposer a) f,
+  ) {
+    final $$TypeNamesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.typeNames,
+      getReferencedColumn: (t) => t.typeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TypeNamesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.typeNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> pokemonTypesRefs<T extends Object>(
     Expression<T> Function($$PokemonTypesTableAnnotationComposer a) f,
   ) {
@@ -8557,6 +9465,7 @@ class $$TypesTableTableManager
           (TypeRow, $$TypesTableReferences),
           TypeRow,
           PrefetchHooks Function({
+            bool typeNamesRefs,
             bool pokemonTypesRefs,
             bool movesRefs,
             bool attackEfficacies,
@@ -8592,6 +9501,7 @@ class $$TypesTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                typeNamesRefs = false,
                 pokemonTypesRefs = false,
                 movesRefs = false,
                 attackEfficacies = false,
@@ -8600,6 +9510,7 @@ class $$TypesTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (typeNamesRefs) db.typeNames,
                     if (pokemonTypesRefs) db.pokemonTypes,
                     if (movesRefs) db.moves,
                     if (attackEfficacies) db.typeEfficacies,
@@ -8608,6 +9519,26 @@ class $$TypesTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (typeNamesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          TypeRow,
+                          $TypesTable,
+                          TypeNameRow,
+                          $TypeNamesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$TypesTableReferences
+                              ._typeNamesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$TypesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).typeNamesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'type_id',
+                          typedResults: items,
+                        ),
                       if (pokemonTypesRefs)
                         await $_getPrefetchedDataByColumns<
                           TypeRow,
@@ -8705,11 +9636,289 @@ typedef $$TypesTableProcessedTableManager =
       (TypeRow, $$TypesTableReferences),
       TypeRow,
       PrefetchHooks Function({
+        bool typeNamesRefs,
         bool pokemonTypesRefs,
         bool movesRefs,
         bool attackEfficacies,
         bool defenseEfficacies,
       })
+    >;
+typedef $$TypeNamesTableCreateCompanionBuilder = TypeNamesCompanion Function({
+  required int typeId,
+  required String languageCode,
+  required String name,
+  Value<int> rowid,
+});
+typedef $$TypeNamesTableUpdateCompanionBuilder = TypeNamesCompanion Function({
+  Value<int> typeId,
+  Value<String> languageCode,
+  Value<String> name,
+  Value<int> rowid,
+});
+
+final class $$TypeNamesTableReferences
+    extends BaseReferences<_$AppDatabase, $TypeNamesTable, TypeNameRow> {
+  $$TypeNamesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TypesTable _typeIdTable(_$AppDatabase db) =>
+      db.types.createAlias('type_names__type_id__types__id');
+
+  $$TypesTableProcessedTableManager get typeId {
+    final $_column = $_itemColumn<int>('type_id')!;
+
+    final manager = $$TypesTableTableManager(
+      $_db,
+      $_db.types,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_typeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TypeNamesTableFilterComposer
+    extends Composer<_$AppDatabase, $TypeNamesTable> {
+  $$TypeNamesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TypesTableFilterComposer get typeId {
+    final $$TypesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.typeId,
+      referencedTable: $db.types,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TypesTableFilterComposer(
+            $db: $db,
+            $table: $db.types,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TypeNamesTableOrderingComposer
+    extends Composer<_$AppDatabase, $TypeNamesTable> {
+  $$TypeNamesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TypesTableOrderingComposer get typeId {
+    final $$TypesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.typeId,
+      referencedTable: $db.types,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TypesTableOrderingComposer(
+            $db: $db,
+            $table: $db.types,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TypeNamesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TypeNamesTable> {
+  $$TypeNamesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $$TypesTableAnnotationComposer get typeId {
+    final $$TypesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.typeId,
+      referencedTable: $db.types,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TypesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.types,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TypeNamesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TypeNamesTable,
+          TypeNameRow,
+          $$TypeNamesTableFilterComposer,
+          $$TypeNamesTableOrderingComposer,
+          $$TypeNamesTableAnnotationComposer,
+          $$TypeNamesTableCreateCompanionBuilder,
+          $$TypeNamesTableUpdateCompanionBuilder,
+          (TypeNameRow, $$TypeNamesTableReferences),
+          TypeNameRow,
+          PrefetchHooks Function({bool typeId})
+        > {
+  $$TypeNamesTableTableManager(_$AppDatabase db, $TypeNamesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TypeNamesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TypeNamesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TypeNamesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> typeId = const Value.absent(),
+                Value<String> languageCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TypeNamesCompanion(
+                typeId: typeId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int typeId,
+                required String languageCode,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => TypeNamesCompanion.insert(
+                typeId: typeId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TypeNamesTable, TypeNameRow>(table),
+                  $$TypeNamesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({typeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (typeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.typeId,
+                        referencedTable: $$TypeNamesTableReferences
+                            ._typeIdTable(db),
+                        referencedColumn: $$TypeNamesTableReferences
+                            ._typeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TypeNamesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TypeNamesTable,
+      TypeNameRow,
+      $$TypeNamesTableFilterComposer,
+      $$TypeNamesTableOrderingComposer,
+      $$TypeNamesTableAnnotationComposer,
+      $$TypeNamesTableCreateCompanionBuilder,
+      $$TypeNamesTableUpdateCompanionBuilder,
+      (TypeNameRow, $$TypeNamesTableReferences),
+      TypeNameRow,
+      PrefetchHooks Function({bool typeId})
     >;
 typedef $$PokemonTypesTableCreateCompanionBuilder =
     PokemonTypesCompanion Function({
@@ -9075,17 +10284,33 @@ typedef $$PokemonTypesTableProcessedTableManager =
 typedef $$AbilitiesTableCreateCompanionBuilder = AbilitiesCompanion Function({
   Value<int> id,
   required String name,
-  Value<String?> effectSummary,
 });
 typedef $$AbilitiesTableUpdateCompanionBuilder = AbilitiesCompanion Function({
   Value<int> id,
   Value<String> name,
-  Value<String?> effectSummary,
 });
 
 final class $$AbilitiesTableReferences
     extends BaseReferences<_$AppDatabase, $AbilitiesTable, AbilityRow> {
   $$AbilitiesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$AbilityNamesTable, List<AbilityNameRow>>
+  _abilityNamesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.abilityNames,
+    aliasName: 'abilities__id__ability_names__ability_id',
+  );
+
+  $$AbilityNamesTableProcessedTableManager get abilityNamesRefs {
+    final manager = $$AbilityNamesTableTableManager(
+      $_db,
+      $_db.abilityNames,
+    ).filter((f) => f.abilityId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_abilityNamesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$PokemonAbilitiesTable, List<PokemonAbilityRow>>
   _pokemonAbilitiesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -9127,10 +10352,30 @@ class $$AbilitiesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get effectSummary => $composableBuilder(
-    column: $table.effectSummary,
-    builder: (column) => ColumnFilters(column),
-  );
+  Expression<bool> abilityNamesRefs(
+    Expression<bool> Function($$AbilityNamesTableFilterComposer f) f,
+  ) {
+    final $$AbilityNamesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.abilityNames,
+      getReferencedColumn: (t) => t.abilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilityNamesTableFilterComposer(
+            $db: $db,
+            $table: $db.abilityNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> pokemonAbilitiesRefs(
     Expression<bool> Function($$PokemonAbilitiesTableFilterComposer f) f,
@@ -9176,11 +10421,6 @@ class $$AbilitiesTableOrderingComposer
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<String> get effectSummary => $composableBuilder(
-    column: $table.effectSummary,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$AbilitiesTableAnnotationComposer
@@ -9198,10 +10438,30 @@ class $$AbilitiesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get effectSummary => $composableBuilder(
-    column: $table.effectSummary,
-    builder: (column) => column,
-  );
+  Expression<T> abilityNamesRefs<T extends Object>(
+    Expression<T> Function($$AbilityNamesTableAnnotationComposer a) f,
+  ) {
+    final $$AbilityNamesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.abilityNames,
+      getReferencedColumn: (t) => t.abilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilityNamesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.abilityNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> pokemonAbilitiesRefs<T extends Object>(
     Expression<T> Function($$PokemonAbilitiesTableAnnotationComposer a) f,
@@ -9242,7 +10502,10 @@ class $$AbilitiesTableTableManager
           $$AbilitiesTableUpdateCompanionBuilder,
           (AbilityRow, $$AbilitiesTableReferences),
           AbilityRow,
-          PrefetchHooks Function({bool pokemonAbilitiesRefs})
+          PrefetchHooks Function({
+            bool abilityNamesRefs,
+            bool pokemonAbilitiesRefs,
+          })
         > {
   $$AbilitiesTableTableManager(_$AppDatabase db, $AbilitiesTable table)
     : super(
@@ -9255,26 +10518,14 @@ class $$AbilitiesTableTableManager
               $$AbilitiesTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$AbilitiesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> name = const Value.absent(),
-                Value<String?> effectSummary = const Value.absent(),
-              }) => AbilitiesCompanion(
-                id: id,
-                name: name,
-                effectSummary: effectSummary,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String name,
-                Value<String?> effectSummary = const Value.absent(),
-              }) => AbilitiesCompanion.insert(
-                id: id,
-                name: name,
-                effectSummary: effectSummary,
-              ),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+          }) => AbilitiesCompanion(id: id, name: name),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String name,
+          }) => AbilitiesCompanion.insert(id: id, name: name),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
@@ -9283,39 +10534,61 @@ class $$AbilitiesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({pokemonAbilitiesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (pokemonAbilitiesRefs) db.pokemonAbilities,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (pokemonAbilitiesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      AbilityRow,
-                      $AbilitiesTable,
-                      PokemonAbilityRow,
-                      $PokemonAbilitiesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$AbilitiesTableReferences
-                          ._pokemonAbilitiesRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$AbilitiesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).pokemonAbilitiesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'ability_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({abilityNamesRefs = false, pokemonAbilitiesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (abilityNamesRefs) db.abilityNames,
+                    if (pokemonAbilitiesRefs) db.pokemonAbilities,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (abilityNamesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AbilityRow,
+                          $AbilitiesTable,
+                          AbilityNameRow,
+                          $AbilityNamesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AbilitiesTableReferences
+                              ._abilityNamesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AbilitiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).abilityNamesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'ability_id',
+                          typedResults: items,
+                        ),
+                      if (pokemonAbilitiesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AbilityRow,
+                          $AbilitiesTable,
+                          PokemonAbilityRow,
+                          $PokemonAbilitiesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AbilitiesTableReferences
+                              ._pokemonAbilitiesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AbilitiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonAbilitiesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'ability_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -9332,7 +10605,307 @@ typedef $$AbilitiesTableProcessedTableManager =
       $$AbilitiesTableUpdateCompanionBuilder,
       (AbilityRow, $$AbilitiesTableReferences),
       AbilityRow,
-      PrefetchHooks Function({bool pokemonAbilitiesRefs})
+      PrefetchHooks Function({bool abilityNamesRefs, bool pokemonAbilitiesRefs})
+    >;
+typedef $$AbilityNamesTableCreateCompanionBuilder =
+    AbilityNamesCompanion Function({
+      required int abilityId,
+      required String languageCode,
+      required String name,
+      Value<String?> description,
+      Value<int> rowid,
+    });
+typedef $$AbilityNamesTableUpdateCompanionBuilder =
+    AbilityNamesCompanion Function({
+      Value<int> abilityId,
+      Value<String> languageCode,
+      Value<String> name,
+      Value<String?> description,
+      Value<int> rowid,
+    });
+
+final class $$AbilityNamesTableReferences
+    extends BaseReferences<_$AppDatabase, $AbilityNamesTable, AbilityNameRow> {
+  $$AbilityNamesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $AbilitiesTable _abilityIdTable(_$AppDatabase db) =>
+      db.abilities.createAlias('ability_names__ability_id__abilities__id');
+
+  $$AbilitiesTableProcessedTableManager get abilityId {
+    final $_column = $_itemColumn<int>('ability_id')!;
+
+    final manager = $$AbilitiesTableTableManager(
+      $_db,
+      $_db.abilities,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_abilityIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AbilityNamesTableFilterComposer
+    extends Composer<_$AppDatabase, $AbilityNamesTable> {
+  $$AbilityNamesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AbilitiesTableFilterComposer get abilityId {
+    final $$AbilitiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilitiesTableFilterComposer(
+            $db: $db,
+            $table: $db.abilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AbilityNamesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AbilityNamesTable> {
+  $$AbilityNamesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AbilitiesTableOrderingComposer get abilityId {
+    final $$AbilitiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilitiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.abilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AbilityNamesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AbilityNamesTable> {
+  $$AbilityNamesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  $$AbilitiesTableAnnotationComposer get abilityId {
+    final $$AbilitiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.abilityId,
+      referencedTable: $db.abilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AbilitiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.abilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AbilityNamesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AbilityNamesTable,
+          AbilityNameRow,
+          $$AbilityNamesTableFilterComposer,
+          $$AbilityNamesTableOrderingComposer,
+          $$AbilityNamesTableAnnotationComposer,
+          $$AbilityNamesTableCreateCompanionBuilder,
+          $$AbilityNamesTableUpdateCompanionBuilder,
+          (AbilityNameRow, $$AbilityNamesTableReferences),
+          AbilityNameRow,
+          PrefetchHooks Function({bool abilityId})
+        > {
+  $$AbilityNamesTableTableManager(_$AppDatabase db, $AbilityNamesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AbilityNamesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AbilityNamesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AbilityNamesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> abilityId = const Value.absent(),
+                Value<String> languageCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AbilityNamesCompanion(
+                abilityId: abilityId,
+                languageCode: languageCode,
+                name: name,
+                description: description,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int abilityId,
+                required String languageCode,
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AbilityNamesCompanion.insert(
+                abilityId: abilityId,
+                languageCode: languageCode,
+                name: name,
+                description: description,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AbilityNamesTable, AbilityNameRow>(table),
+                  $$AbilityNamesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({abilityId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (abilityId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.abilityId,
+                        referencedTable: $$AbilityNamesTableReferences
+                            ._abilityIdTable(db),
+                        referencedColumn: $$AbilityNamesTableReferences
+                            ._abilityIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AbilityNamesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AbilityNamesTable,
+      AbilityNameRow,
+      $$AbilityNamesTableFilterComposer,
+      $$AbilityNamesTableOrderingComposer,
+      $$AbilityNamesTableAnnotationComposer,
+      $$AbilityNamesTableCreateCompanionBuilder,
+      $$AbilityNamesTableUpdateCompanionBuilder,
+      (AbilityNameRow, $$AbilityNamesTableReferences),
+      AbilityNameRow,
+      PrefetchHooks Function({bool abilityId})
     >;
 typedef $$PokemonAbilitiesTableCreateCompanionBuilder =
     PokemonAbilitiesCompanion Function({
@@ -10159,6 +11732,24 @@ final class $$EggGroupsTableReferences
     extends BaseReferences<_$AppDatabase, $EggGroupsTable, EggGroupRow> {
   $$EggGroupsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
+  static MultiTypedResultKey<$EggGroupNamesTable, List<EggGroupNameRow>>
+  _eggGroupNamesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.eggGroupNames,
+    aliasName: 'egg_groups__id__egg_group_names__egg_group_id',
+  );
+
+  $$EggGroupNamesTableProcessedTableManager get eggGroupNamesRefs {
+    final manager = $$EggGroupNamesTableTableManager(
+      $_db,
+      $_db.eggGroupNames,
+    ).filter((f) => f.eggGroupId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_eggGroupNamesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$SpeciesEggGroupsTable, List<SpeciesEggGroupRow>>
   _speciesEggGroupsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.speciesEggGroups,
@@ -10198,6 +11789,31 @@ class $$EggGroupsTableFilterComposer
     column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> eggGroupNamesRefs(
+    Expression<bool> Function($$EggGroupNamesTableFilterComposer f) f,
+  ) {
+    final $$EggGroupNamesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.eggGroupNames,
+      getReferencedColumn: (t) => t.eggGroupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EggGroupNamesTableFilterComposer(
+            $db: $db,
+            $table: $db.eggGroupNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> speciesEggGroupsRefs(
     Expression<bool> Function($$SpeciesEggGroupsTableFilterComposer f) f,
@@ -10260,6 +11876,31 @@ class $$EggGroupsTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  Expression<T> eggGroupNamesRefs<T extends Object>(
+    Expression<T> Function($$EggGroupNamesTableAnnotationComposer a) f,
+  ) {
+    final $$EggGroupNamesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.eggGroupNames,
+      getReferencedColumn: (t) => t.eggGroupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EggGroupNamesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.eggGroupNames,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> speciesEggGroupsRefs<T extends Object>(
     Expression<T> Function($$SpeciesEggGroupsTableAnnotationComposer a) f,
   ) {
@@ -10299,7 +11940,10 @@ class $$EggGroupsTableTableManager
           $$EggGroupsTableUpdateCompanionBuilder,
           (EggGroupRow, $$EggGroupsTableReferences),
           EggGroupRow,
-          PrefetchHooks Function({bool speciesEggGroupsRefs})
+          PrefetchHooks Function({
+            bool eggGroupNamesRefs,
+            bool speciesEggGroupsRefs,
+          })
         > {
   $$EggGroupsTableTableManager(_$AppDatabase db, $EggGroupsTable table)
     : super(
@@ -10328,39 +11972,61 @@ class $$EggGroupsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({speciesEggGroupsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (speciesEggGroupsRefs) db.speciesEggGroups,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (speciesEggGroupsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      EggGroupRow,
-                      $EggGroupsTable,
-                      SpeciesEggGroupRow,
-                      $SpeciesEggGroupsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$EggGroupsTableReferences
-                          ._speciesEggGroupsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$EggGroupsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).speciesEggGroupsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'egg_group_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({eggGroupNamesRefs = false, speciesEggGroupsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (eggGroupNamesRefs) db.eggGroupNames,
+                    if (speciesEggGroupsRefs) db.speciesEggGroups,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (eggGroupNamesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          EggGroupRow,
+                          $EggGroupsTable,
+                          EggGroupNameRow,
+                          $EggGroupNamesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EggGroupsTableReferences
+                              ._eggGroupNamesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EggGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).eggGroupNamesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'egg_group_id',
+                          typedResults: items,
+                        ),
+                      if (speciesEggGroupsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          EggGroupRow,
+                          $EggGroupsTable,
+                          SpeciesEggGroupRow,
+                          $SpeciesEggGroupsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$EggGroupsTableReferences
+                              ._speciesEggGroupsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$EggGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).speciesEggGroupsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'egg_group_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -10377,7 +12043,294 @@ typedef $$EggGroupsTableProcessedTableManager =
       $$EggGroupsTableUpdateCompanionBuilder,
       (EggGroupRow, $$EggGroupsTableReferences),
       EggGroupRow,
-      PrefetchHooks Function({bool speciesEggGroupsRefs})
+      PrefetchHooks Function({
+        bool eggGroupNamesRefs,
+        bool speciesEggGroupsRefs,
+      })
+    >;
+typedef $$EggGroupNamesTableCreateCompanionBuilder =
+    EggGroupNamesCompanion Function({
+      required int eggGroupId,
+      required String languageCode,
+      required String name,
+      Value<int> rowid,
+    });
+typedef $$EggGroupNamesTableUpdateCompanionBuilder =
+    EggGroupNamesCompanion Function({
+      Value<int> eggGroupId,
+      Value<String> languageCode,
+      Value<String> name,
+      Value<int> rowid,
+    });
+
+final class $$EggGroupNamesTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $EggGroupNamesTable, EggGroupNameRow> {
+  $$EggGroupNamesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $EggGroupsTable _eggGroupIdTable(_$AppDatabase db) =>
+      db.eggGroups.createAlias('egg_group_names__egg_group_id__egg_groups__id');
+
+  $$EggGroupsTableProcessedTableManager get eggGroupId {
+    final $_column = $_itemColumn<int>('egg_group_id')!;
+
+    final manager = $$EggGroupsTableTableManager(
+      $_db,
+      $_db.eggGroups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eggGroupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$EggGroupNamesTableFilterComposer
+    extends Composer<_$AppDatabase, $EggGroupNamesTable> {
+  $$EggGroupNamesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$EggGroupsTableFilterComposer get eggGroupId {
+    final $$EggGroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eggGroupId,
+      referencedTable: $db.eggGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EggGroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.eggGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EggGroupNamesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EggGroupNamesTable> {
+  $$EggGroupNamesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$EggGroupsTableOrderingComposer get eggGroupId {
+    final $$EggGroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eggGroupId,
+      referencedTable: $db.eggGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EggGroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.eggGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EggGroupNamesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EggGroupNamesTable> {
+  $$EggGroupNamesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get languageCode => $composableBuilder(
+    column: $table.languageCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  $$EggGroupsTableAnnotationComposer get eggGroupId {
+    final $$EggGroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eggGroupId,
+      referencedTable: $db.eggGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EggGroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.eggGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$EggGroupNamesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EggGroupNamesTable,
+          EggGroupNameRow,
+          $$EggGroupNamesTableFilterComposer,
+          $$EggGroupNamesTableOrderingComposer,
+          $$EggGroupNamesTableAnnotationComposer,
+          $$EggGroupNamesTableCreateCompanionBuilder,
+          $$EggGroupNamesTableUpdateCompanionBuilder,
+          (EggGroupNameRow, $$EggGroupNamesTableReferences),
+          EggGroupNameRow,
+          PrefetchHooks Function({bool eggGroupId})
+        > {
+  $$EggGroupNamesTableTableManager(_$AppDatabase db, $EggGroupNamesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EggGroupNamesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EggGroupNamesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EggGroupNamesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> eggGroupId = const Value.absent(),
+                Value<String> languageCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EggGroupNamesCompanion(
+                eggGroupId: eggGroupId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int eggGroupId,
+                required String languageCode,
+                required String name,
+                Value<int> rowid = const Value.absent(),
+              }) => EggGroupNamesCompanion.insert(
+                eggGroupId: eggGroupId,
+                languageCode: languageCode,
+                name: name,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EggGroupNamesTable, EggGroupNameRow>(table),
+                  $$EggGroupNamesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eggGroupId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eggGroupId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eggGroupId,
+                        referencedTable: $$EggGroupNamesTableReferences
+                            ._eggGroupIdTable(db),
+                        referencedColumn: $$EggGroupNamesTableReferences
+                            ._eggGroupIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EggGroupNamesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EggGroupNamesTable,
+      EggGroupNameRow,
+      $$EggGroupNamesTableFilterComposer,
+      $$EggGroupNamesTableOrderingComposer,
+      $$EggGroupNamesTableAnnotationComposer,
+      $$EggGroupNamesTableCreateCompanionBuilder,
+      $$EggGroupNamesTableUpdateCompanionBuilder,
+      (EggGroupNameRow, $$EggGroupNamesTableReferences),
+      EggGroupNameRow,
+      PrefetchHooks Function({bool eggGroupId})
     >;
 typedef $$SpeciesEggGroupsTableCreateCompanionBuilder =
     SpeciesEggGroupsCompanion Function({
@@ -13872,16 +15825,22 @@ class $AppDatabaseManager {
       $$PokemonsTableTableManager(_db, _db.pokemons);
   $$TypesTableTableManager get types =>
       $$TypesTableTableManager(_db, _db.types);
+  $$TypeNamesTableTableManager get typeNames =>
+      $$TypeNamesTableTableManager(_db, _db.typeNames);
   $$PokemonTypesTableTableManager get pokemonTypes =>
       $$PokemonTypesTableTableManager(_db, _db.pokemonTypes);
   $$AbilitiesTableTableManager get abilities =>
       $$AbilitiesTableTableManager(_db, _db.abilities);
+  $$AbilityNamesTableTableManager get abilityNames =>
+      $$AbilityNamesTableTableManager(_db, _db.abilityNames);
   $$PokemonAbilitiesTableTableManager get pokemonAbilities =>
       $$PokemonAbilitiesTableTableManager(_db, _db.pokemonAbilities);
   $$EvolutionsTableTableManager get evolutions =>
       $$EvolutionsTableTableManager(_db, _db.evolutions);
   $$EggGroupsTableTableManager get eggGroups =>
       $$EggGroupsTableTableManager(_db, _db.eggGroups);
+  $$EggGroupNamesTableTableManager get eggGroupNames =>
+      $$EggGroupNamesTableTableManager(_db, _db.eggGroupNames);
   $$SpeciesEggGroupsTableTableManager get speciesEggGroups =>
       $$SpeciesEggGroupsTableTableManager(_db, _db.speciesEggGroups);
   $$VersionGroupsTableTableManager get versionGroups =>

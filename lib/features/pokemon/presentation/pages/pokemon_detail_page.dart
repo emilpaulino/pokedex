@@ -9,8 +9,9 @@ import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_image.dart';
 import '../widgets/type_chip.dart';
+import '../../../../core/l10n/app_language_provider.dart';
 
-/// Largo máximo del efecto de una habilidad (RF-DET-03).
+/// Largo máximo del efecto de una habilidad
 const _maxEffectLength = 160;
 
 class PokemonDetailPage extends ConsumerWidget {
@@ -49,7 +50,6 @@ class PokemonDetailPage extends ConsumerWidget {
             _Header(pokemon: pokemon, shinyUrl: detail?.shinyArtworkUrl),
           const SizedBox(height: 24),
           result.when(
-            // Al cambiar la conexión se sigue viendo lo anterior.
             skipLoadingOnReload: true,
             data: (data) {
               final detail = data.detail;
@@ -75,13 +75,9 @@ class PokemonDetailPage extends ConsumerWidget {
   }
 }
 
-/// Imagen (normal o shiny), número, nombre y tipos.
 class _Header extends StatefulWidget {
   const _Header({required this.pokemon, this.shinyUrl});
-
   final Pokemon pokemon;
-
-  /// Null si no hay versión shiny o si el detalle todavía no llegó.
   final String? shinyUrl;
 
   @override
@@ -137,7 +133,7 @@ class _HeaderState extends State<_Header> {
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
-          children: [for (final type in pokemon.types) TypeChip(name: type.name)],
+          children: [for (final type in pokemon.types) TypeChip(type: type)],
         ),
       ],
     );
@@ -211,7 +207,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Las 6 estadísticas con valor, barra y porcentaje, y el total (RF-DET-02).
+/// Las 6 estadísticas con valor, barra y porcentaje, y el total
 class _Stats extends StatelessWidget {
   const _Stats({required this.stats, required this.color});
 
@@ -301,15 +297,17 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-/// Habilidades con «Oculta» y su efecto resumido (RF-DET-03).
-class _Abilities extends StatelessWidget {
+/// Habilidades con Oculta y su efecto resumido
+class _Abilities extends ConsumerWidget {
   const _Abilities({required this.abilities, required this.isComplete});
 
   final List<PokemonAbility> abilities;
   final bool isComplete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -322,7 +320,7 @@ class _Abilities extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      formatApiName(ability.name),
+                      localizedName(ability.names, ability.name, language),
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     if (ability.isHidden) ...[
@@ -332,7 +330,7 @@ class _Abilities extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                if (ability.effect case final effect?)
+                if (ability.descriptions.of(language) case final effect?)
                   Text(_summarize(effect))
                 else if (isComplete)
                   const Text(
@@ -347,7 +345,7 @@ class _Abilities extends StatelessWidget {
   }
 }
 
-/// La etiqueta «Oculta».
+/// La etiqueta Oculta
 class _HiddenLabel extends StatelessWidget {
   const _HiddenLabel();
 
@@ -364,24 +362,27 @@ class _HiddenLabel extends StatelessWidget {
   }
 }
 
-/// Altura, peso y egg groups (RF-DET-07).
-class _Info extends StatelessWidget {
+/// Altura, peso y egg groups
+class _Info extends ConsumerWidget {
   const _Info({required this.detail});
 
   final PokemonDetail detail;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
     final pokemon = detail.pokemon;
     final eggGroups = detail.eggGroups.isEmpty
         ? '—'
-        : detail.eggGroups.map(formatApiName).join(', ');
+        : detail.eggGroups
+        .map((g) => localizedName(g.names, g.name, language))
+        .join(', ');
 
     return Column(
       children: [
         _InfoRow(label: 'Altura', value: '${pokemon.height.toStringAsFixed(1)} m'),
         _InfoRow(label: 'Peso', value: '${pokemon.weight.toStringAsFixed(1)} kg'),
-        _InfoRow(label: 'Egg groups', value: eggGroups),
+        _InfoRow(label: 'Grupos huevo', value: eggGroups),
       ],
     );
   }
@@ -413,7 +414,7 @@ class _InfoRow extends StatelessWidget {
   }
 }
 
-/// Aviso de que, sin Internet, falta el detalle de este Pokémon.
+/// Aviso de que, sin Internet, falta el detalle de este Pokémon
 class _MissingDetailBanner extends StatelessWidget {
   const _MissingDetailBanner();
 
@@ -442,7 +443,7 @@ class _MissingDetailBanner extends StatelessWidget {
   }
 }
 
-/// Mensaje con el botón «Reintentar».
+/// Mensaje con el botón Reintentar
 class _Message extends StatelessWidget {
   const _Message({required this.text, required this.onRetry});
 
@@ -465,7 +466,7 @@ class _Message extends StatelessWidget {
   }
 }
 
-/// El efecto en una sola línea de texto y con 160 caracteres como máximo.
+/// El efecto en una sola línea de texto y con 160 caracteres como máximo
 String _summarize(String text) {
   final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (clean.length <= _maxEffectLength) return clean;

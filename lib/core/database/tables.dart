@@ -70,7 +70,6 @@ class PokemonTypes extends Table {
 class Abilities extends Table {
   IntColumn get id => integer()();
   TextColumn get name => text()();
-  TextColumn get effectSummary => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -254,4 +253,41 @@ class Achievements extends Table {
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// El nombre de un tipo en cada idioma
+@DataClassName('TypeNameRow')
+class TypeNames extends Table {
+  IntColumn get typeId =>
+      integer().references(Types, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {typeId, languageCode};
+}
+
+/// El nombre y la descripción de una habilidad en cada idioma
+@DataClassName('AbilityNameRow')
+class AbilityNames extends Table {
+  IntColumn get abilityId =>
+      integer().references(Abilities, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {abilityId, languageCode};
+}
+
+/// El nombre de un egg group en cada idioma
+@DataClassName('EggGroupNameRow')
+class EggGroupNames extends Table {
+  IntColumn get eggGroupId =>
+      integer().references(EggGroups, #id, onDelete: KeyAction.cascade)();
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {eggGroupId, languageCode};
 }

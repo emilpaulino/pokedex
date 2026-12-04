@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/l10n/localized_text.dart';
 import '../dtos/pokemon_dto.dart';
 import '../dtos/pokemon_detail_dto.dart';
 import '../../domain/entities/pokemon.dart';
@@ -117,8 +118,12 @@ Pokemon toPokemonEntity(PokemonWithTypes data) {
   );
 }
 
-PokemonType toPokemonTypeEntity(TypeRow row) {
-  return PokemonType(id: row.id, name: row.name);
+PokemonType toPokemonTypeEntity(WithNames<TypeRow> data) {
+  return PokemonType(
+    id: data.row.id,
+    name: data.row.name,
+    names: LocalizedText(data.names),
+  );
 }
 
 Pokemon toPokemonEntityFromDto(PokemonDto dto) {
@@ -126,13 +131,19 @@ Pokemon toPokemonEntityFromDto(PokemonDto dto) {
     id: dto.id,
     name: dto.name,
     displayName: dto.species.displayName,
-    nationalDexNumber:
-        dto.species.id, // en PokeAPI el id de la especie es su número
-    height: dto.height / 10, // decímetros → metros
-    weight: dto.weight / 10, // hectogramos → kilogramos
+    // En PokeAPI el id de la especie es su número.
+    nationalDexNumber: dto.species.id,
+    height: dto.height / 10, // decímetros a metros
+    weight: dto.weight / 10, // hectogramos a kilogramos
     artworkUrl: dto.artworkUrl ?? '',
     types: dto.types
-        .map((t) => PokemonType(id: t.typeId, name: t.typeName))
+        .map(
+          (t) => PokemonType(
+        id: t.typeId,
+        name: t.typeName,
+        names: LocalizedText(t.names),
+      ),
+    )
         .toList(),
   );
 }
@@ -165,7 +176,10 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
       PokemonAbility(
         name: a.abilityName,
         isHidden: a.isHidden,
-        effect: dto.abilityEffects[a.abilityId],
+        names: LocalizedText(a.names),
+        descriptions: LocalizedText(
+          dto.abilityDescriptions[a.abilityId] ?? const {},
+        ),
       ),
   ];
 
@@ -182,12 +196,14 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
       speed: stats.speed,
       total: _baseStatTotal(stats),
     ),
-    // Igual que en la base: primero las normales, después la oculta.
     abilities: [
       ...abilities.where((a) => !a.isHidden),
       ...abilities.where((a) => a.isHidden),
     ],
-    eggGroups: dto.eggGroups.map((g) => g.name).toList(),
+    eggGroups: [
+      for (final g in dto.eggGroups)
+        PokemonEggGroup(name: g.name, names: LocalizedText(g.names)),
+    ],
     isComplete: true,
   );
 }
@@ -213,10 +229,50 @@ PokemonDetail toPokemonDetailFromRows(PokemonDetailRows rows) {
         PokemonAbility(
           name: a.ability.name,
           isHidden: a.isHidden,
-          effect: a.ability.effectSummary,
+          names: LocalizedText(a.names),
+          descriptions: LocalizedText(a.descriptions),
         ),
     ],
-    eggGroups: rows.eggGroups.map((g) => g.name).toList(),
+    eggGroups: [
+      for (final g in rows.eggGroups)
+        PokemonEggGroup(name: g.row.name, names: LocalizedText(g.names)),
+    ],
     isComplete: rows.isComplete,
   );
+}
+
+List<TypeNamesCompanion> toTypeNameCompanions(PokemonDto dto) {
+  return [
+    for (final type in dto.types)
+      for (final entry in type.names.entries)
+        TypeNamesCompanion(
+          typeId: Value(type.typeId),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  ];
+}
+
+List<AbilityNamesCompanion> toAbilityNameCompanions(PokemonDto dto) {
+  return [
+    for (final ability in dto.abilities)
+      for (final entry in ability.names.entries)
+        AbilityNamesCompanion(
+          abilityId: Value(ability.abilityId),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  ];
+}
+
+List<EggGroupNamesCompanion> toEggGroupNameCompanions(PokemonDetailDto dto) {
+  return [
+    for (final group in dto.eggGroups)
+      for (final entry in group.names.entries)
+        EggGroupNamesCompanion(
+          eggGroupId: Value(group.id),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  ];
 }

@@ -128,11 +128,13 @@ class PokemonTypeDto {
     required this.slot,
     required this.typeId,
     required this.typeName,
+    required this.names,
   });
 
   final int slot;
   final int typeId;
   final String typeName;
+  final Map<String, String> names;
 
   factory PokemonTypeDto.fromJson(Map<String, dynamic> json) {
     final type = json['type'] as Map<String, dynamic>;
@@ -140,6 +142,7 @@ class PokemonTypeDto {
       slot: json['slot'] as int,
       typeId: type['id'] as int,
       typeName: type['name'] as String,
+      names: parseLocalizedNames(type['typenames'] as List<dynamic>?),
     );
   }
 }
@@ -149,11 +152,13 @@ class PokemonAbilityDto {
     required this.isHidden,
     required this.abilityId,
     required this.abilityName,
+    required this.names,
   });
 
   final bool isHidden;
   final int abilityId;
   final String abilityName;
+  final Map<String, String> names;
 
   factory PokemonAbilityDto.fromJson(Map<String, dynamic> json) {
     final ability = json['ability'] as Map<String, dynamic>;
@@ -161,6 +166,21 @@ class PokemonAbilityDto {
       isHidden: json['is_hidden'] as bool,
       abilityId: ability['id'] as int,
       abilityName: ability['name'] as String,
+      names: parseLocalizedNames(ability['abilitynames'] as List<dynamic>?),
     );
   }
+}
+
+Map<String, String> parseLocalizedNames(
+    List<dynamic>? json, {
+      String field = 'name',
+    }) {
+  final texts = <String, String>{};
+  for (final item in json ?? const []) {
+    final map = item as Map<String, dynamic>;
+    final language =
+    (map['language'] as Map<String, dynamic>)['name'] as String;
+    texts.putIfAbsent(language, () => map[field] as String);
+  }
+  return texts;
 }

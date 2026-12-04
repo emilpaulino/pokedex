@@ -1,3 +1,4 @@
+import '../../../../core/l10n/localized_text.dart';
 import 'pokemon.dart';
 
 class PokemonStats {
@@ -11,8 +12,6 @@ class PokemonStats {
     this.total,
   });
 
-  /// El valor más alto que puede tener una estadística base en los juegos.
-  /// Sirve para calcular el porcentaje de cada barra.
   static const max = 255;
 
   final int? hp;
@@ -28,12 +27,24 @@ class PokemonAbility {
   const PokemonAbility({
     required this.name,
     required this.isHidden,
-    this.effect,
+    this.names = const LocalizedText.empty(),
+    this.descriptions = const LocalizedText.empty(),
   });
 
   final String name;
   final bool isHidden;
-  final String? effect;
+  final LocalizedText names;
+  final LocalizedText descriptions;
+}
+
+class PokemonEggGroup {
+  const PokemonEggGroup({
+    required this.name,
+    this.names = const LocalizedText.empty(),
+  });
+
+  final String name;
+  final LocalizedText names;
 }
 
 class PokemonDetail {
@@ -47,15 +58,11 @@ class PokemonDetail {
     required this.isComplete,
   });
 
-
   final Pokemon pokemon;
   final String? shinyArtworkUrl;
   final String? spriteUrl;
   final PokemonStats stats;
   final List<PokemonAbility> abilities;
-  final List<String> eggGroups;
-
-  /// Si ya se descargó el detalle (efectos y egg groups). Sin Internet, un
-  /// Pokémon que nunca se abrió solo tiene lo que guardó el catálogo.
+  final List<PokemonEggGroup> eggGroups;
   final bool isComplete;
 }

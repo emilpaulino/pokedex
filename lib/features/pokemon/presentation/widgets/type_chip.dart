@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/l10n/app_language_provider.dart';
+import '../../domain/entities/pokemon_type.dart';
 import '../utils/formatters.dart';
 
-/// El tipo de un Pokémon: un punto con su color y el nombre (no solo color).
-class TypeChip extends StatelessWidget {
-  const TypeChip({super.key, required this.name});
+class TypeChip extends ConsumerWidget {
+  const TypeChip({super.key, required this.type});
 
-  final String name;
+  final PokemonType type;
 
   @override
-  Widget build(BuildContext context) {
-    final color = pokemonTypeColors[name] ?? cardFallbackColor;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+
+    // El color se busca por el nombre interno («fire»), que no cambia con el
+    // idioma. El nombre traducido solo se usa para mostrar.
+    final color = pokemonTypeColors[type.name] ?? cardFallbackColor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -29,7 +35,7 @@ class TypeChip extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            formatApiName(name),
+            localizedName(type.names, type.name, language),
             style: Theme.of(context).textTheme.labelMedium
                 ?.copyWith(color: Colors.black87),
           ),
