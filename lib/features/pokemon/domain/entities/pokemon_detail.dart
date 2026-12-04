@@ -1,5 +1,6 @@
 import '../../../../core/l10n/localized_text.dart';
 import 'pokemon.dart';
+import 'pokemon_type.dart';
 
 /// Las 6 estadísticas base y su total. Pueden faltar en algunas formas.
 class PokemonStats {
@@ -66,6 +67,68 @@ class PokemonForm {
   final LocalizedText names;
 }
 
+/// Una evolución de la cadena: de qué especie a cuál y con qué condición
+/// principal (RF-DET-04).
+class PokemonEvolution {
+  const PokemonEvolution({
+    required this.fromSpeciesId,
+    required this.fromName,
+    required this.toSpeciesId,
+    required this.toName,
+    required this.trigger,
+    this.minLevel,
+    this.minHappiness,
+    this.timeOfDay,
+    this.item,
+    this.itemNames = const LocalizedText.empty(),
+  });
+
+  final int fromSpeciesId;
+  final String fromName;
+
+  /// El id de la especie es también el de su forma normal: con él se abre
+  /// su detalle.
+  final int toSpeciesId;
+  final String toName;
+
+  /// Cómo evoluciona según PokeAPI: level-up, use-item, trade...
+  final String trigger;
+  final int? minLevel;
+  final int? minHappiness;
+
+  /// «day» o «night»; null si no importa la hora.
+  final String? timeOfDay;
+
+  /// Nombre interno del objeto («water-stone»).
+  final String? item;
+
+  /// Nombre del objeto en cada idioma («Piedra Agua», «Water Stone»).
+  final LocalizedText itemNames;
+}
+
+/// Cuánto daño le hace un tipo atacante a este Pokémon: ×4, ×2, ×0.5, ×0.25
+/// o ×0 (RF-DET-06).
+class PokemonMatchup {
+  const PokemonMatchup({required this.attackingType, required this.multiplier});
+
+  final PokemonType attackingType;
+  final double multiplier;
+}
+
+/// Un juego en que aparece la forma (RF-DET-10).
+class PokemonGame {
+  const PokemonGame({
+    required this.name,
+    this.names = const LocalizedText.empty(),
+  });
+
+  /// Nombre interno de la API («red»).
+  final String name;
+
+  /// Nombre en cada idioma («Rojo», «Red»).
+  final LocalizedText names;
+}
+
 class PokemonDetail {
   const PokemonDetail({
     required this.pokemon,
@@ -75,6 +138,9 @@ class PokemonDetail {
     required this.abilities,
     required this.eggGroups,
     required this.forms,
+    required this.evolutions,
+    required this.matchups,
+    required this.games,
     required this.isComplete,
   });
 
@@ -85,6 +151,16 @@ class PokemonDetail {
   final List<PokemonAbility> abilities;
   final List<PokemonEggGroup> eggGroups;
   final List<PokemonForm> forms;
+
+  /// Las evoluciones de su cadena. Vacía si no evoluciona o si la cadena
+  /// todavía no se descargó.
+  final List<PokemonEvolution> evolutions;
+
+  /// Debilidades y resistencias. Null si falta la tabla de efectividad.
+  final List<PokemonMatchup>? matchups;
+
+  /// Los juegos en que aparece, en orden de salida.
+  final List<PokemonGame> games;
   final bool isComplete;
   PokemonForm? get currentForm =>
       forms.where((form) => form.id == pokemon.id).firstOrNull;

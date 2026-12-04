@@ -195,6 +195,7 @@ class PokemonGames extends Table {
   IntColumn get pokemonId =>
       integer().references(Pokemons, #id, onDelete: KeyAction.cascade)();
   TextColumn get gameName => text()(); // red, blue, yellow...
+  IntColumn get versionId => integer()(); // orden de salida de los juegos
 
   @override
   Set<Column> get primaryKey => {pokemonId, gameName};
@@ -302,4 +303,27 @@ class PokemonFormNames extends Table {
 
   @override
   Set<Column> get primaryKey => {pokemonId, languageCode};
+}
+
+/// El nombre de un objeto en cada idioma («Piedra Agua», «Water Stone»).
+/// Se identifica por su nombre interno, que es lo que guarda Evolutions.
+@DataClassName('ItemNameRow')
+class ItemNames extends Table {
+  TextColumn get itemName => text()(); // «water-stone»
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {itemName, languageCode};
+}
+
+/// El nombre de un juego en cada idioma («Rojo», «Red»).
+@DataClassName('GameNameRow')
+class GameNames extends Table {
+  TextColumn get gameName => text()(); // «red»
+  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get name => text()();
+
+  @override
+  Set<Column> get primaryKey => {gameName, languageCode};
 }

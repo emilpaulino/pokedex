@@ -102,14 +102,17 @@ query FetchPokemonList(
 ''' +
     pokemonFieldsFragment;
 
-/// El detalle: los campos comunes, las variedades de la especie (para el
-/// selector de formas), los egg groups y la descripción de cada habilidad.
+/// El detalle: los campos comunes, las variedades de la especie (selector de
+/// formas), los egg groups, la descripción de cada habilidad, la cadena de
+/// evolución, la efectividad de cada tipo atacante contra sus tipos y los
+/// juegos en que aparece.
 const fetchPokemonDetailQuery =
     r'''
 query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
   pokemon(where: {id: {_eq: $id}}) {
     ...PokemonFields
     pokemonspecy {
+      evolution_chain_id
       pokemons(order_by: [{is_default: desc}, {id: asc}]) {
         id
         name
@@ -128,6 +131,34 @@ query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
           }
         }
       }
+      evolutionchain {
+        pokemonspecies(order_by: {order: asc}) {
+          id
+          name
+          generation_id
+          evolves_from_species_id
+          pokemonspeciesnames(where: {language: {name: {_eq: "en"}}}) {
+            name
+          }
+          pokemonevolutions(where: {is_default: {_eq: true}}) {
+            min_level
+            min_happiness
+            time_of_day
+            evolutiontrigger {
+              name
+            }
+            item {
+              name
+              itemnames(where: {language: {name: {_in: $languages}}}) {
+                name
+                language {
+                  name
+                }
+              }
+            }
+          }
+        }
+      }
     }
     pokemonabilities {
       ability {
@@ -137,6 +168,36 @@ query FetchPokemonDetail($id: Int!, $languages: [String!]!) {
           order_by: {version_group_id: desc}
         ) {
           flavor_text
+          language {
+            name
+          }
+        }
+      }
+    }
+    typeEfficacies: pokemontypes {
+      type {
+        id
+        TypeefficaciesByTargetTypeId {
+          damage_factor
+          type {
+            id
+            name
+            typenames(where: {language: {name: {_in: $languages}}}) {
+              name
+              language {
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+    pokemongameindices {
+      version {
+        id
+        name
+        versionnames(where: {language: {name: {_in: $languages}}}) {
+          name
           language {
             name
           }

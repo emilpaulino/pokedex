@@ -37,6 +37,14 @@ class AbilityWithHidden {
   final Map<String, String> descriptions;
 }
 
+/// Una fila de la tabla de efectividad con su tipo atacante (y sus nombres).
+class EfficacyWithType {
+  EfficacyWithType(this.row, this.attackingType);
+
+  final TypeEfficacyRow row;
+  final WithNames<TypeRow> attackingType;
+}
+
 /// Lo que guarda la base sobre el detalle de una forma
 class PokemonDetailRows {
   PokemonDetailRows({
@@ -46,6 +54,10 @@ class PokemonDetailRows {
     required this.abilities,
     required this.eggGroups,
     required this.forms,
+    required this.chainSpecies,
+    required this.evolutions,
+    required this.efficacies,
+    required this.games,
     required this.isComplete,
   });
 
@@ -55,6 +67,19 @@ class PokemonDetailRows {
   final List<AbilityWithHidden> abilities;
   final List<WithNames<EggGroupRow>> eggGroups;
   final List<WithNames<PokemonRow>> forms;
+
+  /// Las especies de su cadena de evolución (vacía si no se ha descargado).
+  final List<PokemonSpeciesRow> chainSpecies;
+
+  /// Las evoluciones de la cadena, con el nombre del objeto en cada idioma.
+  final List<WithNames<EvolutionRow>> evolutions;
+
+  /// La tabla de efectividad contra sus tipos.
+  final List<EfficacyWithType> efficacies;
+
+  /// Los juegos en que aparece, con sus nombres.
+  final List<WithNames<PokemonGameRow>> games;
+
   final bool isComplete;
 }
 
@@ -304,6 +329,51 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
           row.name;
     }
 
+    // La cadena de evolución, si ya se guardó. La guarda el detalle de
+    // cualquier especie de la cadena.
+    final chainId = species.evolutionChainId;
+    final chainSpecies = chainId == null
+        ? <PokemonSpeciesRow>[]
+        : await (_db.select(
+            _db.pokemonSpecies,
+          )..where((t) => t.evolutionChainId.equals(chainId))).get();
+    final evolutionRows =
+        await (_db.select(_db.evolutions)
+              ..where(
+                (t) => t.fromSpeciesId.isIn([for (final s in chainSpecies) s.id]),
+              )
+              ..orderBy([(t) => OrderingTerm.asc(t.toSpeciesId)]))
+            .get();
+    final itemNames = await _itemNames([
+      for (final e in evolutionRows) ?e.item,
+    ]);
+
+    // Lo que le hace cada tipo atacante a sus tipos.
+    final efficacyQuery = _db.select(_db.typeEfficacies).join([
+      innerJoin(
+        _db.types,
+        _db.types.id.equalsExp(_db.typeEfficacies.attackingTypeId),
+      ),
+    ])..where(_db.typeEfficacies.defendingTypeId.isIn([for (final t in types) t.id]));
+    final efficacies = [
+      for (final row in await efficacyQuery.get())
+        EfficacyWithType(
+          row.readTable(_db.typeEfficacies),
+          WithNames(
+            row.readTable(_db.types),
+            typeNames[row.readTable(_db.types).id] ?? const {},
+          ),
+        ),
+    ];
+
+    // Los juegos en que aparece, en orden de salida.
+    final gameRows =
+        await (_db.select(_db.pokemonGames)
+              ..where((t) => t.pokemonId.equals(id))
+              ..orderBy([(t) => OrderingTerm.asc(t.versionId)]))
+            .get();
+    final gameNames = await _gameNames([for (final g in gameRows) g.gameName]);
+
     // Si el detalle de esta forma ya se descargó alguna vez.
     final downloaded = await getSyncMetadata(_detailKey(id));
 
@@ -331,8 +401,38 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
         for (final form in forms)
           WithNames(form, formNames[form.id] ?? const {}),
       ],
+      chainSpecies: chainSpecies,
+      evolutions: [
+        for (final e in evolutionRows) WithNames(e, itemNames[e.item] ?? const {}),
+      ],
+      efficacies: efficacies,
+      games: [
+        for (final g in gameRows) WithNames(g, gameNames[g.gameName] ?? const {}),
+      ],
       isComplete: downloaded != null,
     );
+  }
+
+  /// Los nombres de esos objetos en cada idioma, por nombre interno.
+  Future<Map<String, Map<String, String>>> _itemNames(List<String> items) async {
+    final query = _db.select(_db.itemNames)
+      ..where((t) => t.itemName.isIn(items));
+    final names = <String, Map<String, String>>{};
+    for (final row in await query.get()) {
+      names.putIfAbsent(row.itemName, () => {})[row.languageCode] = row.name;
+    }
+    return names;
+  }
+
+  /// Los nombres de esos juegos en cada idioma, por nombre interno.
+  Future<Map<String, Map<String, String>>> _gameNames(List<String> games) async {
+    final query = _db.select(_db.gameNames)
+      ..where((t) => t.gameName.isIn(games));
+    final names = <String, Map<String, String>>{};
+    for (final row in await query.get()) {
+      names.putIfAbsent(row.gameName, () => {})[row.languageCode] = row.name;
+    }
+    return names;
   }
 
   @override
@@ -465,6 +565,11 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
             toSpeciesEggGroupCompanions(dto),
           );
 
+          // Evoluciones, efectividad de tipos y juegos.
+          _writeEvolutions(batch, dto, syncedAt);
+          _writeEfficacies(batch, dto);
+          _writeGames(batch, dto);
+
           // La marca de que el detalle de esta forma ya se descargó.
           batch.insertAllOnConflictUpdate(_db.syncMetadata, [
             SyncMetadataCompanion(
@@ -534,6 +639,57 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       batch.insertAll(_db.pokemonAbilities, toPokemonAbilityCompanions(dto));
       batch.insertAll(_db.pokemonFormNames, toPokemonFormNameCompanions(dto));
     }
+  }
+
+  /// La cadena de evolución de la especie:
+  /// - las especies de la cadena, para que cada evolución tenga a quién
+  ///   apuntar aunque el catálogo esté a medias (clave foránea);
+  /// - el número de cadena en esas especies, para leerla sin Internet;
+  /// - las evoluciones de la cadena (reemplazadas) y los nombres de los
+  ///   objetos.
+  void _writeEvolutions(Batch batch, PokemonDetailDto dto, DateTime syncedAt) {
+    final chainId = dto.evolutionChainId;
+    if (chainId == null) return;
+    final ids = [for (final s in dto.chain) s.species.id];
+
+    // El companion de la especie no incluye evolutionChainId: no lo borra.
+    batch.insertAllOnConflictUpdate(_db.pokemonSpecies, [
+      for (final s in dto.chain) toSpeciesCompanion(s.species, syncedAt),
+    ]);
+    batch.update(
+      _db.pokemonSpecies,
+      PokemonSpeciesCompanion(evolutionChainId: Value(chainId)),
+      where: (t) => t.id.isIn(ids),
+    );
+    batch.deleteWhere(
+      _db.evolutions,
+      (t) => t.fromSpeciesId.isIn(ids) | t.toSpeciesId.isIn(ids),
+    );
+    batch.insertAll(_db.evolutions, toEvolutionCompanions(dto));
+    batch.insertAllOnConflictUpdate(_db.itemNames, toItemNameCompanions(dto));
+  }
+
+  /// La efectividad de cada tipo atacante contra los tipos del Pokémon.
+  /// Primero los tipos atacantes y sus nombres: la tabla de efectividad
+  /// apunta a Types, y con el catálogo a medias podría faltar alguno.
+  void _writeEfficacies(Batch batch, PokemonDetailDto dto) {
+    batch.insertAllOnConflictUpdate(_db.types, toAttackingTypeCompanions(dto));
+    batch.insertAllOnConflictUpdate(
+      _db.typeNames,
+      toAttackingTypeNameCompanions(dto),
+    );
+    batch.insertAllOnConflictUpdate(
+      _db.typeEfficacies,
+      toTypeEfficacyCompanions(dto),
+    );
+  }
+
+  /// Los juegos de la forma (reemplazados) y sus nombres.
+  void _writeGames(Batch batch, PokemonDetailDto dto) {
+    final pokemonId = dto.pokemon.id;
+    batch.deleteWhere(_db.pokemonGames, (t) => t.pokemonId.equals(pokemonId));
+    batch.insertAll(_db.pokemonGames, toPokemonGameCompanions(dto));
+    batch.insertAllOnConflictUpdate(_db.gameNames, toGameNameCompanions(dto));
   }
 
   @override

@@ -19,6 +19,7 @@ part 'app_database.g.dart';
     PokemonAbilities,
     // Detalle
     Evolutions,
+    ItemNames,
     EggGroups,
     EggGroupNames,
     SpeciesEggGroups,
@@ -26,6 +27,7 @@ part 'app_database.g.dart';
     Moves,
     PokemonMoves,
     PokemonGames,
+    GameNames,
     TypeEfficacies,
     // Datos del usuario
     Favorites,

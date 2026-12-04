@@ -291,6 +291,18 @@ class _Sections extends StatelessWidget {
           title: 'Datos',
           child: _Info(detail: detail),
         ),
+        _Section(
+          title: 'Evoluciones',
+          child: _Evolutions(detail: detail),
+        ),
+        _Section(
+          title: 'Debilidades y resistencias',
+          child: _Matchups(matchups: detail.matchups),
+        ),
+        _Section(
+          title: 'Juegos',
+          child: _Games(games: detail.games, isComplete: detail.isComplete),
+        ),
       ],
     );
   }
@@ -559,9 +571,9 @@ class _MissingDetailBanner extends StatelessWidget {
           SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Falta descargar el detalle de este Pokémon (descripciones de '
-              'habilidades y grupos huevo). Se completa al abrirlo con '
-              'Internet.',
+              'Falta descargar el detalle de este Pokémon (descripciones, '
+              'grupos huevo, evoluciones, debilidades y juegos). Se completa '
+              'al abrirlo con Internet.'
             ),
           ),
         ],
@@ -598,4 +610,226 @@ String _summarize(String text) {
   final clean = text.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (clean.length <= _maxEffectLength) return clean;
   return '${clean.substring(0, _maxEffectLength - 1).trimRight()}…';
+}
+
+/// Texto gris para una sección sin datos.
+class _EmptySection extends StatelessWidget {
+  const _EmptySection(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: const TextStyle(color: Colors.grey));
+  }
+}
+
+/// La cadena de evolución, una fila por evolución, con ramas (Eevee tiene 8)
+/// y la condición principal (RF-DET-04). Tocar una abre su detalle.
+class _Evolutions extends ConsumerWidget {
+  const _Evolutions({required this.detail});
+
+  final PokemonDetail detail;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+    final evolutions = detail.evolutions;
+
+    if (evolutions.isEmpty) {
+      return _EmptySection(
+        detail.isComplete
+            ? 'No evoluciona.'
+            : 'Se descarga al abrirlo con Internet.',
+      );
+    }
+
+    // El id de la especie es su número de Pokédex.
+    final currentSpecies = detail.pokemon.nationalDexNumber;
+
+    return Column(
+      children: [
+        for (final evolution in evolutions)
+          _EvolutionRow(
+            evolution: evolution,
+            condition: _describeEvolution(evolution, language),
+            // No se abre otra vez el Pokémon que ya se está viendo.
+            onTap: evolution.toSpeciesId == currentSpecies
+                ? null
+                : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          PokemonDetailPage(pokemonId: evolution.toSpeciesId),
+                    ),
+                  ),
+          ),
+      ],
+    );
+  }
+}
+
+class _EvolutionRow extends StatelessWidget {
+  const _EvolutionRow({
+    required this.evolution,
+    required this.condition,
+    required this.onTap,
+  });
+
+  final PokemonEvolution evolution;
+  final String condition;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${evolution.fromName} → ${evolution.toName}',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  Text(condition, style: const TextStyle(color: Colors.black54)),
+                ],
+              ),
+            ),
+            if (onTap != null) const Icon(Icons.chevron_right),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// La condición principal de una evolución en palabras: «Nivel 16»,
+/// «Piedra Agua», «Amistad alta · De día», «Intercambio».
+String _describeEvolution(PokemonEvolution evolution, String language) {
+  final parts = <String>[];
+
+  switch (evolution.trigger) {
+    case 'level-up':
+      if (evolution.minLevel case final level?) parts.add('Nivel $level');
+      if (evolution.minHappiness != null) parts.add('Amistad alta');
+      if (evolution.timeOfDay == 'day') parts.add('De día');
+      if (evolution.timeOfDay == 'night') parts.add('De noche');
+      if (parts.isEmpty) parts.add('Subir de nivel');
+    case 'use-item':
+      if (evolution.item case final item?) {
+        parts.add(localizedName(evolution.itemNames, item, language));
+      } else {
+        parts.add('Usar un objeto');
+      }
+    case 'trade':
+      parts.add('Intercambio');
+    default:
+      parts.add(
+        evolution.trigger.isEmpty
+            ? 'Condición especial'
+            : formatApiName(evolution.trigger),
+      );
+  }
+
+  return parts.join(' · ');
+}
+
+/// Debilidades, resistencias e inmunidades agrupadas por multiplicador, con
+/// texto y no solo color (RF-DET-06, RNF-ACC-05).
+class _Matchups extends StatelessWidget {
+  const _Matchups({required this.matchups});
+
+  final List<PokemonMatchup>? matchups;
+
+  static const _groups = [
+    (4.0, 'Muy débil (×4)'),
+    (2.0, 'Débil (×2)'),
+    (0.5, 'Resistente (×0.5)'),
+    (0.25, 'Muy resistente (×0.25)'),
+    (0.0, 'Inmune (×0)'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final matchups = this.matchups;
+    if (matchups == null) {
+      return const _EmptySection('Se descarga al abrirlo con Internet.');
+    }
+
+    final groups = [
+      for (final (multiplier, label) in _groups)
+        (
+          label,
+          [
+            for (final m in matchups)
+              if (m.multiplier == multiplier) m.attackingType,
+          ],
+        ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, types) in groups)
+          if (types.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [for (final type in types) TypeChip(type: type)],
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// Los juegos en que aparece la forma (RF-DET-10).
+class _Games extends ConsumerWidget {
+  const _Games({required this.games, required this.isComplete});
+
+  final List<PokemonGame> games;
+  final bool isComplete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(appLanguageProvider);
+
+    if (games.isEmpty) {
+      return _EmptySection(
+        isComplete
+            ? 'No aparece en ningún juego registrado.'
+            : 'Se descarga al abrirlo con Internet.',
+      );
+    }
+
+    // Un Set quita los nombres repetidos (Rojo y Rojo japonés) y mantiene el
+    // orden de salida.
+    final names = {
+      for (final game in games) localizedName(game.names, game.name, language),
+    };
+
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final name in names)
+          Chip(label: Text(name), visualDensity: VisualDensity.compact),
+      ],
+    );
+  }
 }

@@ -7,6 +7,8 @@ import '../dtos/pokemon_detail_dto.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_type.dart';
 import '../../domain/entities/pokemon_detail.dart';
+import '../../domain/entities/type_efficacy.dart';
+import '../../domain/usecases/calculate_matchups.dart';
 import '../datasources/pokemon_local_data_source.dart';
 
 PokemonSpeciesCompanion toSpeciesCompanion(
@@ -214,6 +216,26 @@ PokemonDetail toPokemonDetailFromDto(PokemonDetailDto dto) {
           names: LocalizedText(f.names),
         ),
     ],
+    evolutions: _evolutionsFromDto(dto),
+    matchups: calculateMatchups(
+      [for (final type in pokemon.types) type.typeId],
+      [
+        for (final e in dto.efficacies)
+          TypeEfficacy(
+            attackingType: PokemonType(
+              id: e.attackingTypeId,
+              name: e.attackingTypeName,
+              names: LocalizedText(e.attackingTypeNames),
+            ),
+            defendingTypeId: e.defendingTypeId,
+            damageFactor: e.damageFactor,
+          ),
+      ],
+    ),
+    games: [
+      for (final g in dto.games)
+        PokemonGame(name: g.name, names: LocalizedText(g.names)),
+    ],
     isComplete: true,
   );
 }
@@ -255,6 +277,22 @@ PokemonDetail toPokemonDetailFromRows(PokemonDetailRows rows) {
           isDefault: f.row.isDefault,
           names: LocalizedText(f.names),
         ),
+    ],
+    evolutions: _evolutionsFromRows(rows),
+    matchups: calculateMatchups(
+      [for (final type in rows.types) type.row.id],
+      [
+        for (final e in rows.efficacies)
+          TypeEfficacy(
+            attackingType: toPokemonTypeEntity(e.attackingType),
+            defendingTypeId: e.row.defendingTypeId,
+            damageFactor: e.row.damageFactor,
+          ),
+      ],
+    ),
+    games: [
+      for (final g in rows.games)
+        PokemonGame(name: g.row.gameName, names: LocalizedText(g.names)),
     ],
     isComplete: rows.isComplete,
   );
@@ -305,4 +343,146 @@ List<PokemonFormNamesCompanion> toPokemonFormNameCompanions(PokemonDto dto) {
         name: Value(entry.value),
       ),
   ];
+}
+
+/// Las evoluciones de la cadena que llegó de la API, ordenadas por la
+/// especie a la que evolucionan (igual que desde la base).
+List<PokemonEvolution> _evolutionsFromDto(PokemonDetailDto dto) {
+  final names = {for (final s in dto.chain) s.species.id: s.species.displayName};
+  return [
+    for (final s in dto.chain)
+      if (s.evolvesFromId case final fromId?)
+        PokemonEvolution(
+          fromSpeciesId: fromId,
+          fromName: names[fromId] ?? '',
+          toSpeciesId: s.species.id,
+          toName: s.species.displayName,
+          trigger: s.evolution?.trigger ?? '',
+          minLevel: s.evolution?.minLevel,
+          minHappiness: s.evolution?.minHappiness,
+          timeOfDay: s.evolution?.timeOfDay,
+          item: s.evolution?.itemName,
+          itemNames: LocalizedText(s.evolution?.itemNames ?? const {}),
+        ),
+  ]..sort((a, b) => a.toSpeciesId.compareTo(b.toSpeciesId));
+}
+
+/// Las evoluciones guardadas en la base, con los nombres de las especies de
+/// la cadena.
+List<PokemonEvolution> _evolutionsFromRows(PokemonDetailRows rows) {
+  final names = {for (final s in rows.chainSpecies) s.id: s.displayName};
+  return [
+    for (final e in rows.evolutions)
+      PokemonEvolution(
+        fromSpeciesId: e.row.fromSpeciesId,
+        fromName: names[e.row.fromSpeciesId] ?? '',
+        toSpeciesId: e.row.toSpeciesId,
+        toName: names[e.row.toSpeciesId] ?? '',
+        trigger: e.row.trigger,
+        minLevel: e.row.minLevel,
+        minHappiness: e.row.minHappiness,
+        timeOfDay: e.row.timeOfDay,
+        item: e.row.item,
+        itemNames: LocalizedText(e.names),
+      ),
+  ];
+}
+
+/// Una evolución por cada especie de la cadena que evoluciona de otra.
+List<EvolutionsCompanion> toEvolutionCompanions(PokemonDetailDto dto) {
+  return [
+    for (final s in dto.chain)
+      if (s.evolvesFromId case final fromId?)
+        EvolutionsCompanion(
+          fromSpeciesId: Value(fromId),
+          toSpeciesId: Value(s.species.id),
+          trigger: Value(s.evolution?.trigger ?? ''),
+          minLevel: Value(s.evolution?.minLevel),
+          item: Value(s.evolution?.itemName),
+          minHappiness: Value(s.evolution?.minHappiness),
+          timeOfDay: Value(s.evolution?.timeOfDay),
+        ),
+  ];
+}
+
+/// Los nombres de los objetos de las evoluciones, sin repetir.
+List<ItemNamesCompanion> toItemNameCompanions(PokemonDetailDto dto) {
+  final names = <String, ItemNamesCompanion>{};
+  for (final s in dto.chain) {
+    final evolution = s.evolution;
+    final item = evolution?.itemName;
+    if (evolution == null || item == null) continue;
+    for (final entry in evolution.itemNames.entries) {
+      names['$item:${entry.key}'] = ItemNamesCompanion(
+        itemName: Value(item),
+        languageCode: Value(entry.key),
+        name: Value(entry.value),
+      );
+    }
+  }
+  return names.values.toList();
+}
+
+/// Los tipos atacantes de la tabla de efectividad, sin repetir.
+List<TypesCompanion> toAttackingTypeCompanions(PokemonDetailDto dto) {
+  final types = <int, TypesCompanion>{
+    for (final e in dto.efficacies)
+      e.attackingTypeId: TypesCompanion(
+        id: Value(e.attackingTypeId),
+        name: Value(e.attackingTypeName),
+      ),
+  };
+  return types.values.toList();
+}
+
+/// Los nombres de los tipos atacantes, sin repetir.
+List<TypeNamesCompanion> toAttackingTypeNameCompanions(PokemonDetailDto dto) {
+  final names = <String, TypeNamesCompanion>{
+    for (final e in dto.efficacies)
+      for (final entry in e.attackingTypeNames.entries)
+        '${e.attackingTypeId}:${entry.key}': TypeNamesCompanion(
+          typeId: Value(e.attackingTypeId),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  };
+  return names.values.toList();
+}
+
+List<TypeEfficaciesCompanion> toTypeEfficacyCompanions(PokemonDetailDto dto) {
+  return [
+    for (final e in dto.efficacies)
+      TypeEfficaciesCompanion(
+        attackingTypeId: Value(e.attackingTypeId),
+        defendingTypeId: Value(e.defendingTypeId),
+        damageFactor: Value(e.damageFactor),
+      ),
+  ];
+}
+
+/// Los juegos de la forma, sin repetir.
+List<PokemonGamesCompanion> toPokemonGameCompanions(PokemonDetailDto dto) {
+  final games = <String, PokemonGamesCompanion>{
+    for (final g in dto.games)
+      g.name: PokemonGamesCompanion(
+        pokemonId: Value(dto.pokemon.id),
+        gameName: Value(g.name),
+        versionId: Value(g.versionId),
+      ),
+  };
+  return games.values.toList();
+}
+
+/// Los nombres de los juegos, sin repetir.
+List<GameNamesCompanion> toGameNameCompanions(PokemonDetailDto dto) {
+  final names = <String, GameNamesCompanion>{
+    for (final g in dto.games)
+      for (final entry in g.names.entries)
+        '${g.name}:${entry.key}': GameNamesCompanion(
+          gameName: Value(g.name),
+          languageCode: Value(entry.key),
+          name: Value(entry.value),
+        ),
+  };
+  return names.values.toList();
 }
