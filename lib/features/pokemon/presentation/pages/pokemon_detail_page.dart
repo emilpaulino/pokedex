@@ -11,6 +11,7 @@ import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_image.dart';
 import '../widgets/type_chip.dart';
+import 'pokemon_card_page.dart';
 import 'pokemon_moves_page.dart';
 
 /// Largo máximo del efecto de una habilidad
@@ -72,8 +73,19 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
         actions: [
           // La forma que se está viendo. El detalle ya se descargó al
           // abrirlo, así que no se vuelve a pedir al marcarlo.
-          if (detail != null)
+          if (detail != null) ...[
+            IconButton(
+              tooltip: 'Compartir Pokémon Card',
+              icon: const Icon(Icons.share),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PokemonCardPage(detail: detail),
+                ),
+              ),
+            ),
             FavoriteButton(pokemonId: detail.pokemon.id, downloadDetail: false),
+          ],
           const Padding(
             padding: EdgeInsets.only(right: 12),
             child: ConnectionIndicator(),
