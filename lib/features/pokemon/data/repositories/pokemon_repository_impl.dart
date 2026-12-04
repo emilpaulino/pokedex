@@ -164,6 +164,9 @@ class PokemonRepositoryImpl implements PokemonRepository {
     return [for (final id in ids) ?byId[id]];
   }
 
+  @override
+  Future<List<int>> getDefaultPokemonIds() => _local.getDefaultPokemonIds();
+
   Future<void> _saveDetailLocally(PokemonDetailDto dto) async {
     try {
       await _local.savePokemonDetail(dto, DateTime.now());

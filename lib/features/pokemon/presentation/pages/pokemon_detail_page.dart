@@ -434,7 +434,7 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-/// Habilidades con «Oculta» y su efecto resumido
+/// Habilidades con Oculta y su efecto resumido
 class _Abilities extends ConsumerWidget {
   const _Abilities({required this.abilities, required this.isComplete});
 
@@ -587,7 +587,7 @@ class _MissingDetailBanner extends StatelessWidget {
   }
 }
 
-/// Mensaje con el botón «Reintentar»
+/// Mensaje con el botón Reintentar
 class _Message extends StatelessWidget {
   const _Message({required this.text, required this.onRetry});
 
@@ -629,8 +629,7 @@ class _EmptySection extends StatelessWidget {
   }
 }
 
-/// La cadena de evolución, una fila por evolución, con ramas (Eevee tiene 8)
-/// y la condición principal (RF-DET-04). Tocar una abre su detalle.
+/// La cadena de evolución, una fila por evolución
 class _Evolutions extends ConsumerWidget {
   const _Evolutions({required this.detail});
 

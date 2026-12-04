@@ -112,6 +112,9 @@ abstract class PokemonLocalDataSource {
   /// ordenadas por id. Para los favoritos.
   Future<List<PokemonWithTypes>> getPokemonsByIds(List<int> ids);
 
+  /// Los ids de las formas normales guardadas.
+  Future<List<int>> getDefaultPokemonIds();
+
   /// El detalle de una forma. Null si la forma no está en la base.
   Future<PokemonDetailRows?> getPokemonDetail(int id);
 
@@ -191,6 +194,15 @@ class PokemonLocalDataSourceImpl implements PokemonLocalDataSource {
       ...order,
       OrderingTerm.asc(_db.pokemonSpecies.nationalDexNumber),
     ]);
+  }
+
+  @override
+  Future<List<int>> getDefaultPokemonIds() async {
+    final id = _db.pokemons.id;
+    final query = _db.selectOnly(_db.pokemons)
+      ..addColumns([id])
+      ..where(_db.pokemons.isDefault.equals(true));
+    return [for (final row in await query.get()) row.read(id)!];
   }
 
   @override

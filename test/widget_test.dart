@@ -11,6 +11,11 @@ import 'package:pokedex/core/connectivity/connection_status.dart';
 import 'package:pokedex/features/pokemon/domain/entities/pokemon_type.dart';
 import 'package:pokedex/features/favorites/domain/repositories/favorites_repository.dart';
 import 'package:pokedex/features/favorites/presentation/providers/favorites_providers.dart';
+import 'package:pokedex/features/trivia/domain/entities/achievement.dart';
+import 'package:pokedex/features/trivia/domain/entities/trivia_question.dart';
+import 'package:pokedex/features/trivia/domain/entities/trivia_record.dart';
+import 'package:pokedex/features/trivia/domain/repositories/trivia_repository.dart';
+import 'package:pokedex/features/trivia/presentation/providers/trivia_providers.dart';
 
 /// Repositorio falso: no usa Internet ni la base de datos.
 class FakePokemonRepository implements PokemonRepository {
@@ -45,6 +50,37 @@ class FakePokemonRepository implements PokemonRepository {
   @override
   Future<PokemonPage> getPokemonsByIds(List<int> ids) async =>
       const PokemonPage(pokemons: [], fromApi: false, hasMore: false);
+
+  @override
+  Future<List<int>> getDefaultPokemonIds() async => const [];
+}
+
+/// Trivia falsa: sin partidas ni logros, sin base de datos.
+class FakeTriviaRepository implements TriviaRepository {
+  @override
+  Future<TriviaPool> getPool({required int count}) async =>
+      const TriviaPool(answers: [], names: []);
+
+  @override
+  Future<void> saveGame(
+    TriviaRecord record,
+    List<TriviaAnswer> answers,
+  ) async {}
+
+  @override
+  Future<List<TriviaRecord>> getRanking({int limit = 10}) async => const [];
+
+  @override
+  Future<int> countGames() async => 0;
+
+  @override
+  Future<Set<Achievement>> getUnlockedAchievements() async => const {};
+
+  @override
+  Future<void> unlockAchievements(
+    Set<Achievement> achievements,
+    DateTime unlockedAt,
+  ) async {}
 }
 
 /// Favoritos falsos: siempre vacíos, sin base de datos.
@@ -69,11 +105,13 @@ void main() {
   testWidgets('La app abre en la Pokédex vacía', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
+        retry: (retryCount, error) => null,
         overrides: [
           pokemonRepositoryProvider.overrideWithValue(FakePokemonRepository()),
           favoritesRepositoryProvider.overrideWithValue(
             FakeFavoritesRepository(),
           ),
+          triviaRepositoryProvider.overrideWithValue(FakeTriviaRepository()),
           connectionMonitorProvider.overrideWith(FakeConnectionMonitor.new),
         ],
         child: const PokedexApp(),

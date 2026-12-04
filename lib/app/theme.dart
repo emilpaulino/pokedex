@@ -53,6 +53,13 @@ const pokemonTypeColors = <String, Color>{
   'fairy': Color(0xFFEE99AC),
 };
 
+/// Colores de acierto y fallo en la trivia
+const triviaCorrectColor = Color(0xFF2E7D32);
+const triviaWrongColor = Color(0xFFC62828);
+
+/// Color de los logros desbloqueados
+const achievementColor = Color(0xFFF9A825);
+
 /// Color del corazón de favoritos
 const favoriteColor = Color(0xFFE53935);
 

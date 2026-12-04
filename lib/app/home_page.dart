@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/favorites/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_list_page.dart';
+import '../features/trivia/presentation/pages/trivia_home_page.dart';
 
 /// Página principal con la barra de navegación inferior.
 class HomePage extends StatefulWidget {
@@ -14,7 +15,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _index = 0;
 
-  static const _pages = [PokemonListPage(), FavoritesPage()];
+  static const _pages = [PokemonListPage(), FavoritesPage(), TriviaHomePage()];
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +44,11 @@ class _HomePageState extends State<HomePage> {
             icon: Icon(Icons.favorite_border),
             selectedIcon: Icon(Icons.favorite),
             label: 'Favoritos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.quiz_outlined),
+            selectedIcon: Icon(Icons.quiz),
+            label: 'Trivia',
           ),
         ],
       ),

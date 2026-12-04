@@ -1,0 +1,108 @@
+{
+  "@@locale": "es",
+  "triviaTitle": "Trivia",
+  "triviaQuestion": "¿Quién es este Pokémon?",
+  "triviaPlay": "Jugar",
+  "triviaRules": "{questions} preguntas con {options} opciones y {seconds} segundos cada una. Cada acierto vale 100 puntos más 10 por cada segundo que sobre.",
+  "@triviaRules": {
+    "placeholders": {
+      "questions": {"type": "int"},
+      "options": {"type": "int"},
+      "seconds": {"type": "int"}
+    }
+  },
+  "triviaRanking": "Mejores partidas",
+  "triviaNoGames": "Todavía no has jugado ninguna partida.",
+  "triviaAchievements": "Logros",
+  "triviaLoading": "Preparando la partida…",
+  "triviaNotEnoughData": "Para jugar sin Internet hacen falta al menos {minimum} Pokémon con la imagen guardada y tienes {available}. Conéctate a Internet o abre más Pokémon en la Pokédex.",
+  "@triviaNotEnoughData": {
+    "placeholders": {
+      "minimum": {"type": "int"},
+      "available": {"type": "int"}
+    }
+  },
+  "triviaError": "No se pudo preparar la partida.",
+  "triviaRetry": "Reintentar",
+  "triviaQuestionCount": "Pregunta {current} de {total}",
+  "@triviaQuestionCount": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "triviaScore": "{score} puntos",
+  "@triviaScore": {
+    "placeholders": {
+      "score": {"type": "int"}
+    }
+  },
+  "triviaSecondsLeft": "{seconds} s",
+  "@triviaSecondsLeft": {
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "triviaCorrect": "¡Correcto! Es {name}.",
+  "@triviaCorrect": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "triviaWrong": "Incorrecto. Era {name}.",
+  "@triviaWrong": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "triviaTimeUp": "¡Se acabó el tiempo! Era {name}.",
+  "@triviaTimeUp": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "triviaNext": "Siguiente",
+  "triviaSeeResult": "Ver resultado",
+  "triviaFinished": "Partida terminada",
+  "triviaResultSummary": "{correct} de {total} aciertos",
+  "@triviaResultSummary": {
+    "placeholders": {
+      "correct": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "triviaNewAchievements": "¡Logros desbloqueados!",
+  "triviaPlayAgain": "Jugar otra vez",
+  "triviaBack": "Volver",
+  "triviaLanguage": "Idioma",
+  "achFirstGameTitle": "Primera partida",
+  "achFirstGameDescription": "Termina una partida.",
+  "achSharpEyeTitle": "Buen ojo",
+  "achSharpEyeDescription": "Acierta {count} o más en una partida.",
+  "@achSharpEyeDescription": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "achMasterTitle": "Maestro Pokémon",
+  "achMasterDescription": "Acierta las {count} preguntas de una partida.",
+  "@achMasterDescription": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "achLightningTitle": "Rayo",
+  "achLightningDescription": "Consigue {points} puntos o más en una partida.",
+  "@achLightningDescription": {
+    "placeholders": {
+      "points": {"type": "int"}
+    }
+  },
+  "achRegularTitle": "Constante",
+  "achRegularDescription": "Juega {count} partidas.",
+  "@achRegularDescription": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  }
+}
