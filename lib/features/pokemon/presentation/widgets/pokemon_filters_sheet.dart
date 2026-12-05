@@ -26,27 +26,43 @@ class PokemonFiltersSheet extends ConsumerWidget {
     final sectionStyle = Theme.of(context).textTheme.titleSmall
         ?.copyWith(fontWeight: FontWeight.bold);
 
+    // Mismo estilo que la hoja de juegos del detalle: título, botón de
+    // cerrar arriba y el contenido desplazable debajo.
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+            child: Row(
               children: [
                 Expanded(
                   child: Text(
                     'Filtros y orden',
-                    style: Theme.of(context).textTheme.titleLarge,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 TextButton(
                   onPressed: filters.isActive ? notifier.clear : null,
                   child: const Text('Quitar todo'),
                 ),
+                IconButton(
+                  tooltip: 'Cerrar',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ],
             ),
-            const SizedBox(height: 16),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             Text('Ordenar por', style: sectionStyle),
             const SizedBox(height: 8),
             SegmentedButton<PokemonSort>(
@@ -101,8 +117,11 @@ class PokemonFiltersSheet extends ConsumerWidget {
                     ),
                 ],
               ),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -116,7 +135,7 @@ class _NoOptions extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Text(
       'Aparecen cuando se descargue el catálogo.',
-      style: TextStyle(color: Colors.grey),
+      style: TextStyle(color: secondaryTextColor),
     );
   }
 }

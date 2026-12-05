@@ -25,6 +25,33 @@ ThemeData buildAppTheme() {
         systemNavigationBarContrastEnforced: false,
       ),
     ),
+    // Barra inferior con el mismo fondo claro de la app (no el rosado que
+    // sale del color semilla), una línea arriba para separarla y el mismo
+    // gris de la barra de búsqueda para la pestaña elegida.
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      indicatorColor: searchFieldColor,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? Colors.black87
+              : secondaryTextColor,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 12,
+          color: states.contains(WidgetState.selected)
+              ? Colors.black87
+              : secondaryTextColor,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.bold
+              : FontWeight.normal,
+        ),
+      ),
+    ),
   );
 }
 
@@ -53,6 +80,10 @@ const pokemonTypeColors = <String, Color>{
   'fairy': Color(0xFFEE99AC),
 };
 
+/// Texto secundario (mensajes vacíos, ayudas). Colors.grey sobre el fondo
+/// claro no llega al contraste 4.5:1 que pide RNF-ACC-02; este gris sí.
+const secondaryTextColor = Color(0xFF616161);
+
 /// Colores de acierto y fallo en la trivia
 const triviaCorrectColor = Color(0xFF2E7D32);
 const triviaWrongColor = Color(0xFFC62828);
@@ -66,6 +97,6 @@ const favoriteColor = Color(0xFFE53935);
 /// Colores del indicador de conexión
 const statusOnlineColor = Color(0xFF2E7D32); // verde
 const statusOfflineColor = Color(0xFF616161); // gris
-const statusUnavailableColor = Color(0xFFE65100); // naranja
+const statusUnavailableColor = Color(0xFFBF360C); // naranja oscuro
 const statusSyncingColor = Color(0xFF1565C0); // azul
-const statusCheckingColor = Color(0xFF9E9E9E); // gris claro
+const statusCheckingColor = Color(0xFF757575); // gris

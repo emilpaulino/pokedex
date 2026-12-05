@@ -18,16 +18,45 @@ class ConnectionIndicator extends ConsumerWidget {
     final status = ref.watch(connectionMonitorProvider);
     final isSyncing = ref.watch(catalogSyncProvider).isSyncing;
     final look = _lookFor(status, isSyncing);
+    final lastSync = ref.watch(lastSyncProvider).value;
+    final list = ref.watch(pokemonListControllerProvider).value;
 
+    void openSheet() {
+      ref.read(connectionMonitorProvider.notifier).checkNow();
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (_) => const _StatusSheet(),
+      );
+    }
+
+    // Lo que lee TalkBack (IND-05): el estado, de dónde vienen los datos y
+    // de qué hora son; lo mismo que muestra el panel.
+    final description = [
+      look.label,
+      ?_describeConnection(status),
+      _describeOrigin(list, lastSync),
+      if (isSyncing) 'Descargando el catálogo en segundo plano.',
+    ].join('. ');
+
+    return Semantics(
+      button: true,
+      label: description,
+      hint: 'Toca para ver el detalle de la conexión',
+      onTap: openSheet,
+      excludeSemantics: true,
+      child: _indicator(context, ref, look, openSheet),
+    );
+  }
+
+  Widget _indicator(
+    BuildContext context,
+    WidgetRef ref,
+    _IndicatorLook look,
+    VoidCallback openSheet,
+  ) {
     return InkWell(
       borderRadius: BorderRadius.circular(20),
-      onTap: () {
-        ref.read(connectionMonitorProvider.notifier).checkNow();
-        showModalBottomSheet<void>(
-          context: context,
-          builder: (_) => const _StatusSheet(),
-        );
-      },
+      onTap: openSheet,
       onLongPress: kDebugMode
           ? () => _toggleOutageSimulation(context, ref)
           : null,

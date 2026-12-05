@@ -1,0 +1,22 @@
+digraph S {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.8, ranksep=1.4];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=13, margin="0.2,0.12"];
+  edge [fontname="Helvetica", fontsize=11, color="#555555"];
+  start [shape=circle, label="", width=0.25, style=filled, fillcolor=black];
+  ver [label="○ Verificando", fillcolor="#EEEEEE", color="#757575"];
+  on  [label="● En línea", fillcolor="#E8F5E9", color="#2E7D32"];
+  off [label="○ Sin conexión", fillcolor="#ECEFF1", color="#616161"];
+  ns  [label="▲ Sin servicio", fillcolor="#FBE9E7", color="#BF360C"];
+  sync [label="↻ Sincronizando\n(se muestra encima del estado,\nmientras corre el sync)", fillcolor="#E3F2FD", color="#1565C0"];
+  start -> ver [label="abrir la app"];
+  ver -> on  [label="PokeAPI responde"];
+  ver -> off [label="no se llega al servidor"];
+  ver -> ns  [label="el servidor responde con error"];
+  on -> off  [label="se pierde la red"];
+  on -> ns   [label="una petición falla"];
+  off -> on  [label="vuelve la red y PokeAPI responde\n→ sync automático"];
+  ns -> on   [label="comprobación cada 30 s\n→ sync automático"];
+  off -> ns  [label="hay red pero la API falla"];
+  on -> sync [label="abrir · reconexión · cada 10 min · deslizar", style=dashed];
+  sync -> on [label="termina (éxito o error)", style=dashed];
+}

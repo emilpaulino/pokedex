@@ -1,0 +1,60 @@
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=16, nodesep=0.4, ranksep=0.7, pad=0.4, compound=true, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, margin="0.18,0.10"];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  subgraph cluster_p {
+    label=<<b>PRESENTATION</b>  ·  páginas, widgets y estado (Riverpod)>; style="rounded,filled"; fillcolor="#E3F2FD"; color="#1565C0";
+    node [fillcolor="#FFFFFF", color="#1565C0"];
+    list [label=<<b>Catálogo</b><br/>PokemonListPage<br/>PokemonListController>];
+    det  [label=<<b>Detalle</b><br/>PokemonDetailPage · PokemonMovesPage<br/>pokemonDetailProvider>];
+    fav  [label=<<b>Favoritos</b><br/>FavoritesPage<br/>FavoritesController>];
+    trv  [label=<<b>Trivia</b><br/>TriviaHomePage · TriviaGamePage<br/>TriviaGameController>];
+    ind  [label=<<b>Indicador global</b><br/>ConnectionIndicator>];
+  }
+
+  subgraph cluster_d {
+    label=<<b>DOMAIN</b>  ·  sin Flutter, Drift ni GraphQL>; style="rounded,filled"; fillcolor="#E8F5E9"; color="#2E7D32";
+    node [fillcolor="#FFFFFF", color="#2E7D32"];
+    ent   [label=<<b>Entidades</b><br/>Pokemon · PokemonDetail<br/>TriviaRecord · Achievement>];
+    contr [label=<<b>Contratos</b><br/>PokemonRepository<br/>FavoritesRepository · TriviaRepository>];
+    rules [label=<<b>Reglas puras</b><br/>calculateMatchups<br/>trivia_rules>];
+  }
+
+  subgraph cluster_data {
+    label=<<b>DATA</b>  ·  implementa los contratos>; style="rounded,filled"; fillcolor="#FFF3E0"; color="#E65100";
+    node [fillcolor="#FFFFFF", color="#E65100"];
+    repo  [label=<<b>Repositorios</b><br/>PokemonRepositoryImpl (decide la fuente con isOnline)<br/>FavoritesRepositoryImpl · TriviaRepositoryImpl>];
+    sync  [label=<<b>PokemonCatalogSync</b><br/>backoff · offset · candado>];
+    remote[label=<<b>Data source remoto</b><br/>consultas GraphQL · DTOs>];
+    local [label=<<b>Data sources locales</b><br/>Drift · transacciones · mappers>];
+  }
+
+  subgraph cluster_core {
+    label=<<b>CORE</b>  ·  compartido>; style="rounded,filled"; fillcolor="#F3E5F5"; color="#6A1B9A";
+    node [fillcolor="#FFFFFF", color="#6A1B9A"];
+    mon    [label=<<b>ConnectionMonitor</b><br/>comprobación real de PokeAPI>];
+    client [label=<<b>GraphQLClient</b><br/>JSON en isolate · simulación PA-08>];
+    db     [label=<<b>AppDatabase</b><br/>Drift (isolate de fondo)>];
+  }
+
+  api [label="PokeAPI GraphQL", shape=cylinder, fillcolor="#ECEFF1", color="#455A64"];
+  sql [label="SQLite", shape=cylinder, fillcolor="#ECEFF1", color="#455A64"];
+
+  {rank=same; list; det; fav; trv; ind}
+  {rank=same; ent; contr; rules}
+  {rank=same; repo; sync}
+  {rank=same; remote; local}
+  {rank=same; mon; client; db}
+  {rank=same; api; sql}
+
+  list -> contr; det -> contr; fav -> contr; trv -> contr; trv -> rules;
+  ind -> mon [constraint=false, style=dotted];
+  contr -> repo [style=dashed, dir=back, arrowtail=empty, label="  implementa"];
+  rules -> repo [dir=back];
+  repo -> remote; repo -> local; repo -> sync; sync -> remote; sync -> local;
+  repo -> mon [label="isOnline()", style=dotted];
+  remote -> client; local -> db; mon -> client;
+  client -> api; db -> sql;
+  contr -> ent [style=invis];
+}

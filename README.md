@@ -1,23 +1,35 @@
 # Pokédex Offline-First
 
-Pokédex hecha en **Flutter** que consume el servicio **GraphQL de PokeAPI**. Sigue el enfoque **Offline-First** y **Clean Architecture**. La app siempre muestra los datos guardados en el teléfono, e Internet solo sirve para traer datos nuevos.
+Pokédex hecha en **Flutter** que consume el servicio **GraphQL de PokeAPI**, con **Clean Architecture** y el modelo **Offline-First + Online-Preferred**: con Internet los datos se piden a la API y se guardan en una base de datos local (Drift); sin Internet, o si la API falla, se leen de esa base. La app funciona igual con y sin conexión, también después de cerrarla y volver a abrirla.
 
 ---
 
 ## 1. Descripción del proyecto
 
-La app descarga el catálogo de los **1.025 Pokémon** desde PokeAPI, lo guarda en una base de datos local (SQLite con Drift) y lo muestra desde ahí. Por eso
+**Catálogo**
+- Lista de Pokémon con número, nombre oficial, imagen y tipos; paginada e infinita.
+- Búsqueda por nombre o número con *debounce* de 500 ms.
+- Filtros por tipo y generación; orden por número, nombre o total de estadísticas. La búsqueda, los filtros y el orden se recuerdan entre sesiones.
+- Aviso de catálogo incompleto cuando sin Internet solo hay una parte descargada.
+- Diseño responsivo: 1 columna en teléfono, 2 o más en tablet u horizontal.
 
-- La app abre al instante, aunque no haya Internet.
-- Sigue funcionando sin conexión, también después de cerrar y volver a abrir la app.
-- Se actualiza sola cuando vuelve la conexión.
-- Muestra en todo momento un indicador de conectividad con el estado real del servicio.
+**Detalle**
+- Identidad, imagen oficial (sprite de respaldo) y versión *shiny*.
+- Estadísticas con barra, valor y porcentaje, y el total.
+- Habilidades con «Oculta» y su descripción del juego (máximo 160 caracteres).
+- Altura, peso y grupos huevo.
+- Selector de formas (regionales, Mega, Gigamax) que cambia imagen, tipos, estadísticas y movimientos.
+- Evoluciones con ramas y su condición principal («No evoluciona» si no tiene).
+- Debilidades y resistencias (×4, ×2, ×0.5, ×0.25, ×0).
+- Juegos en que aparece.
+- Movimientos por juego, con filtro por método (nivel, MT, tutor, huevo) y orden por nivel o nombre, en una lista virtualizada.
+- Animación *Hero* desde la lista, favorito animado y **Pokémon Card** para compartir como imagen.
 
-**Lo que hace hoy**
-- Lista de Pokémon con número, nombre oficial, imagen y tipos.
-- Estados de carga, vacío y error con botón para Reintentar.
-- Indicador global con los estados En línea, Sin conexión, Sin servicio, Sincronizando y Verificando. Al tocarlo muestra de dónde vienen los datos y cuándo se actualizaron.
-- Imágenes guardadas en el teléfono para verlas sin conexión a Internet.
+**Favoritos**: marcar y desmarcar con animación, pestaña propia, actualización inmediata en todas las vistas y disponibles sin Internet con su detalle.
+
+**Trivia «¿Quién es este Pokémon?»**: silueta, 4 opciones, tiempo por pregunta, puntuación, ranking, logros, funcionamiento sin Internet y español/inglés.
+
+**Indicador global de conectividad** en todas las pantallas: *En línea*, *Sin conexión*, *Sin servicio*, *Sincronizando* y *Verificando*. Al tocarlo muestra de dónde vienen los datos y cuándo se actualizaron.
 
 ---
 
@@ -25,10 +37,10 @@ La app descarga el catálogo de los **1.025 Pokémon** desde PokeAPI, lo guarda 
 
 | Requisito | Versión |
 |---|---|
-| Flutter | Estable, con Dart SDK `^3.13.5` |
+| Flutter | Estable 3.47 o superior, con Dart SDK `^3.13.5` |
 | Android | Emulador o teléfono con Android 6.0 (API 23) o superior |
 | iOS | Simulador o iPhone |
-| Internet | Solo la primera vez, para descargar el catálogo |
+| Internet | La primera vez, para descargar datos. Después es opcional |
 
 ---
 
@@ -39,7 +51,7 @@ La app descarga el catálogo de los **1.025 Pokémon** desde PokeAPI, lo guarda 
 git clone https://github.com/emilpaulino/pokedex.git
 cd pokedex
 
-# 2. Descargar las dependencias
+# 2. Descargar las dependencias (también genera las traducciones de lib/l10n)
 flutter pub get
 
 # 3. Generar el código de Drift (archivos *.g.dart)
@@ -49,64 +61,53 @@ dart run build_runner build
 flutter run
 ```
 
+El esquema de la base no tiene migraciones (`schemaVersion` 1): si se cambia una tabla durante el desarrollo, hay que desinstalar la app para que Drift cree el esquema nuevo.
+
 ---
 
 ## 4. Tecnologías utilizadas y su justificación
 
-| Paquete | Para qué se usa | Por qué este y no otro |
+| Paquete | Para qué se usa | Por qué |
 |---|---|---|
-| `flutter_riverpod` | Guardar la información que muestra la pantalla (la lista de Pokémon, si está descargando, si hubo un error) y avisarle cuando cambia, para que se redibuje sola | Cada pieza (base de datos, cliente, repositorio) se crea una sola vez y se comparte con quien la pida. Es más directo que BLoC para el tamaño del proyecto. |
-| `drift` + `drift_flutter` | Base de datos dentro del teléfono (SQLite) | Permite tablas relacionadas entre sí, consultas SQL, guardar varios cambios juntos (o ninguno si algo falla) y avisar a la pantalla cuando cambian los datos para que se actualice sola. Ver [ADR-001](docs/adr/001-drift-persistencia-local.md). |
-| `graphql` | Pedirle los datos a PokeAPI | Envía las consultas cambiando solo algunos valores (por ejemplo, la página) y permite saber qué tipo de error ocurrió (si el servidor respondió con error, si no hay Internet o si la consulta tuvo problemas). |
-| `connectivity_plus` | Saber cuándo el teléfono se conecta o se desconecta de una red | Avisa en el momento en que cambia la red, para volver a revisar la conexión sin esperar. |
-| `cached_network_image` + `flutter_cache_manager` | Guardar las imágenes en el teléfono | Descarga cada imagen la primera vez que aparece en pantalla y después la muestra sin Internet. Se le puso un límite propio de cuántas guarda y por cuánto tiempo. Ver [ADR-002](docs/adr/002-imagenes-cache-bajo-demanda.md). |
-| `drift_dev` + `build_runner` | Crear automáticamente el código de las tablas de Drift | Drift los necesita para funcionar. Solo se usan en desarrollo, no van dentro de la app. |
-| `flutter_lints` | Reglas que revisan que el código esté bien escrito | Las usa `flutter analyze`. Solo se usan mientras se programa, no van dentro de la app. |
+| `flutter_riverpod` | Gestión de estado e inyección de dependencias | Cada pieza (base de datos, cliente, repositorios) se crea una vez y se inyecta con providers; en las pruebas se reemplazan por falsos. `AsyncNotifier`, `FutureProvider.family` y `autoDispose` modelan carga, éxito y error sin código extra. |
+| `drift` + `drift_flutter` | Base de datos local (SQLite) | Tablas relacionadas, claves foráneas, índices, transacciones, *upsert* y consultas reactivas (`watch()`). `drift_flutter` abre la base en un isolate de fondo. Ver [ADR-001](docs/adr/001-drift-persistencia-local.md). |
+| `graphql` | Cliente de PokeAPI | Variables, fragmentos y errores diferenciados (red, HTTP, GraphQL). Se usa sin caché: la única persistencia es Drift. |
+| `connectivity_plus` | Saber cuándo cambia la red | Dispara una comprobación real de PokeAPI en cuanto cambia la red. |
+| `cached_network_image` + `flutter_cache_manager` | Imágenes guardadas en el teléfono | Cada imagen se descarga al verse por primera vez y después se muestra sin Internet. Caché propia acotada. Ver [ADR-002](docs/adr/002-imagenes-cache-bajo-demanda.md). |
+| `share_plus` | Compartir la Pokémon Card | Abre el menú de compartir del sistema con la imagen generada. |
+| `flutter_localizations` + `intl` | Español e inglés | Traducciones con archivos `.arb` y la clase generada `AppLocalizations` (RF-TRV-06). |
+| `drift_dev` + `build_runner` | Generar el código de Drift | Solo en desarrollo. |
+| `flutter_lints` | Reglas de análisis | Las usa `flutter analyze`. Solo en desarrollo. |
 
 ---
 
 ## 5. Arquitectura
 
-El código sigue **Clean Architecture** con tres capas. La pantalla (presentation) y la parte que trae los datos (data) dependen del dominio, pero el dominio no depende de ninguna de las dos. Así, si cambia la API o la base de datos, solo cambia la capa data.
+**Clean Architecture por funcionalidades** (`pokemon`, `favorites`, `trivia`), cada una con tres capas. Las dependencias apuntan hacia el dominio. Todos los diagramas, explicados, en [docs/arquitectura.md](docs/arquitectura.md).
+
+![Arquitectura general](docs/diagramas/01-arquitectura.png)
 
 ```
-┌──────────────────────────────────────────────┐
-│ PRESENTATION                                 │
-│ pantallas · widgets · providers (Riverpod)   │
-└───────────────────┬──────────────────────────┘
-                    │ solo conoce el contrato
-┌───────────────────▼──────────────────────────┐
-│ DOMAIN                                       │
-│ entidades (Pokemon, PokemonType)             │
-│ contrato del repositorio (PokemonRepository) │
-└───────────────────▲──────────────────────────┘
-                    │ implementa el contrato
-┌───────────────────┴──────────────────────────┐
-│ DATA                                         │
-│ repositorio · motor de sincronización        │
-│ data source remoto (GraphQL)                 │
-│ data source local (Drift) · DTOs · mappers   │
-└───────┬───────────────────────────┬──────────┘
-        │                           │
-   ┌────▼─────┐               ┌─────▼──────┐
-   │ PokeAPI  │               │   Drift    │
-   │ GraphQL  │               │  (SQLite)  │
-   └──────────┘               └────────────┘
+PRESENTATION  páginas · widgets · providers y controllers (Riverpod)
+      │ usa el contrato
+DOMAIN        entidades · contratos de repositorio · reglas puras (casos de uso)
+      ▲ implementa el contrato
+DATA          repositorios · data sources remoto (GraphQL) y local (Drift) · DTOs · mappers · sync
 ```
 
 **Reglas que se cumplen**
-- La pantalla **nunca** recibe respuestas de GraphQL. Lee de Drift a través del repositorio.
-- El dominio no importa Flutter, GraphQL ni Drift.
-- Los errores técnicos se traducen a fallos del dominio (`Failure`) con mensajes para el usuario. La app nunca muestra el texto de error del servidor.
-
-**Modelo de errores**
+- Los widgets reciben entidades del dominio; nunca DTOs ni respuestas GraphQL.
+- El dominio no importa Flutter, Drift ni GraphQL.
+- **El repositorio decide de dónde vienen los datos** (ADR-003). Recibe una función `isOnline` que lee el monitor de conexión en el momento de cada petición.
+- Las reglas de negocio son funciones puras del dominio: `calculateMatchups` (debilidades) y `trivia_rules.dart` (puntos, preguntas y logros).
+- Los errores técnicos se traducen a fallos del dominio; la app nunca muestra el texto de error del servidor.
 
 | Error técnico (data) | Fallo (dominio) | Cuándo pasa |
 |---|---|---|
 | `NetworkException` | `NetworkFailure` | No se pudo llegar al servidor |
-| `RequestTimeoutException` | `TimeoutFailure` | El servidor tardó más de 30 s |
+| `RequestTimeoutException` | `TimeoutFailure` | La petición tardó más de 30 s |
 | `RateLimitException` | `RateLimitFailure` | Demasiadas consultas (HTTP 429) |
-| `ServerException` | `ServerFailure` | Error HTTP, errores GraphQL o respuesta inválida |
+| `ServerException` | `ServerFailure` | Error HTTP, errores GraphQL o respuesta inválida (también parcial) |
 | `CacheException` | `CacheFailure` | Falló la base de datos local |
 
 ---
@@ -115,208 +116,220 @@ El código sigue **Clean Architecture** con tres capas. La pantalla (presentatio
 
 ```
 lib/
-├── main.dart                  → arranca la app
-├── app/                       → une las piezas de toda la app
-│   ├── app.dart               → widget raíz: tema, primera pantalla y política de sincronización
-│   ├── theme.dart             → colores y estilos
-│   └── widgets/
-│       └── connection_indicator.dart
-├── core/                      → lo que comparte toda la app
-│   ├── cache/                 → caché de imágenes
-│   ├── connectivity/          → monitor de conexión y health check
-│   ├── database/              → tablas y base de datos (Drift)
-│   ├── error/                 → excepciones y fallos
-│   ├── network/               → cliente GraphQL
-│   └── sync/                  → estados de sincronización
-└── features/
-    └── pokemon/
-        ├── domain/
-        │   ├── entities/      → Pokemon, PokemonType
-        │   └── repositories/  → contrato PokemonRepository
-        ├── data/
-        │   ├── datasources/   → remoto (GraphQL), local (Drift) y consultas
-        │   ├── dtos/          → forma de la respuesta de la API
-        │   ├── mappers/       → DTO → Drift → entidad
-        │   ├── repositories/  → implementación del repositorio
-        │   └── sync/          → motor de sincronización del catálogo
-        └── presentation/
-            ├── pages/         → pantalla de la lista
-            ├── providers/     → lista, última sincronización, controlador y política del sync
-            └── widgets/       → tarjeta de Pokémon
+├── main.dart                 → crea el ProviderContainer y restaura búsqueda y filtros
+├── app/                      → app.dart (tema, idiomas), home_page.dart (barra inferior), theme.dart, indicador
+├── core/                     → solo lo compartido por todas las funcionalidades
+│   ├── cache/                → caché de imágenes
+│   ├── connectivity/         → monitor de conexión y comprobación de PokeAPI
+│   ├── database/             → tablas y base de datos (Drift)
+│   ├── error/                → excepciones, fallos y traducción entre ellos
+│   ├── l10n/                 → idioma de la app y textos por idioma (LocalizedText)
+│   ├── network/              → cliente GraphQL y simulación de API caída
+│   └── sync/                 → estados y política de reintentos
+├── features/
+│   ├── pokemon/              → catálogo, detalle, formas, movimientos, sync del catálogo
+│   │   ├── domain/           → entities · repositories · usecases (calculate_matchups)
+│   │   ├── data/             → datasources · dtos · mappers · repositories · sync
+│   │   └── presentation/     → pages · providers · widgets · utils
+│   ├── favorites/            → domain · data · presentation
+│   └── trivia/               → domain (reglas, logros) · data · presentation
+└── l10n/                     → app_es.arb, app_en.arb (y el código generado)
 docs/
-└── adr/                       → decisiones de arquitectura (ADR)
+├── arquitectura.md           → los diagramas explicados
+├── diagramas/                → imágenes de los diagramas y sus fuentes
+├── adr/                      → decisiones de arquitectura
+└── capturas/                 → capturas de pantalla
 ```
-
-`core/` solo tiene lo que sirve para cualquier funcionalidad. Lo específico de los Pokémon, como el motor de sincronización, vive en `features/pokemon/`.
 
 ---
 
 ## 7. Estrategia Offline-First
 
-**La base de datos local es la fuente de verdad.** La pantalla siempre lee de Drift, y la API solo sirve para llenarla y actualizarla.
+**Regla de la fuente de datos** (aclarada por el profesor, [ADR-003](docs/adr/003-fuente-segun-conexion.md)):
 
-```
-PokeAPI ──► motor de sincronización ──► Drift ──watch()──► pantalla
-```
+| Situación | De dónde se leen los datos | Qué pasa con la base |
+|---|---|---|
+| Con Internet y la API responde | PokeAPI | Lo que llega se guarda (upsert en una transacción) |
+| Sin Internet | Drift | — |
+| Con Internet pero la API falla (tiempo agotado, error del servidor, límite de peticiones) | Drift, en esa misma petición | No se toca: una respuesta fallida nunca borra datos válidos |
 
-- **Lectura.** La pantalla observa Drift con `watch()`. Cada vez que el sync guarda una página, la lista se actualiza sola.
-- **Sin bloqueos.** La app abre y muestra los datos guardados. El sync corre en segundo plano y nunca se espera para dibujar.
-- **Sin Internet.** El sync falla, pero la pantalla sigue mostrando lo guardado. Si no hay nada guardado, explica por qué y ofrece Reintentar.
-- **Los datos guardados tienen prioridad.** Si hay Pokémon en Drift, se muestran aunque el último sync haya fallado. El indicador avisa del problema.
-- **Una respuesta inválida nunca borra datos buenos.** Si la API responde con errores, aunque traiga datos parciales, no se guarda nada.
+![Flujo de un dato con y sin Internet](docs/diagramas/03-flujo-dato.png)
+
+Se aplica en la lista, el detalle (con sus formas, evoluciones, debilidades, juegos y movimientos), los favoritos y la trivia. La consola lo muestra: `[Lista] Página con offset 0 desde la API`, `[Detalle] Pokémon 6 desde la base de datos`.
+
+**Qué se descarga y cuándo (PS-02)**
+- **Catálogo** (las 1.351 formas con tipos, habilidades y nombres de formas): en segundo plano, por el sync.
+- **Detalle**: bajo demanda, cada vez que se abre con Internet. 1.351 detalles serían 1.351 peticiones, y PokeAPI permite 100 por hora.
+- **Favoritos**: al marcar uno con Internet se descarga su detalle, para tenerlo sin conexión.
+- **Imágenes**: cuando aparecen en pantalla (ADR-002).
+
+**Sin bloqueos**: la app abre al instante con lo que haya. Las peticiones y el sync corren en segundo plano, y lo pesado corre en otros isolates (§10).
+
+**Datos del usuario**: favoritos, preferencias, partidas y logros viven solo en Drift; el sync nunca los toca (OF-21).
 
 ---
 
 ## 8. Uso de GraphQL y estrategia de paginación
 
-Se usa la API `https://graphql.pokeapi.co/v1beta2`.
+API: `https://graphql.pokeapi.co/v1beta2`.
 
-**Una sola consulta por página** trae de cada Pokémon el id, el nombre interno, el nombre oficial en inglés, la altura, el peso, el número de Pokédex, la ilustración oficial, los tipos (ordenados por *slot*) y las habilidades. Así se evitan peticiones extra. PokeAPI permite **100 peticiones por hora**.
+**Consultas** (`pokemon_queries.dart`)
+- Un **fragmento** `PokemonFields` con los campos de un Pokémon (número, nombre oficial, estadísticas, imágenes, tipos, habilidades y nombres de forma), compartido por el catálogo, la lista y el detalle.
+- Los nombres traducibles se piden con la variable `$languages = ["es", "en"]` y `where: {language: {name: {_in: $languages}}}`.
+- **Detalle en una sola petición**: variedades de la especie, grupos huevo, descripciones de habilidades, cadena de evolución, efectividad de tipos (solo contra los tipos del Pokémon), juegos y movimientos.
+- **Movimientos sin repetir datos**: Eevee tiene 957 filas. Se piden en tres partes: filas solo con ids, cada movimiento una vez y cada grupo de juegos una vez (`distinct_on`).
+- La lista filtra y ordena en el servidor (`$where`, `$orderBy`) con la misma búsqueda, filtros y orden que la base local.
 
 **Paginación con `limit` y `offset`**
-- Páginas de **200**, ordenadas por `id` → **6 peticiones** para los 1.025 Pokémon.
-- El orden fijo hace que cada página traiga siempre los mismos Pokémon, y eso permite **reanudar**.
-- Se llega al final cuando una página trae menos de 200.
-- Solo se pide la forma normal de cada Pokémon (`is_default: true`). Algunos tienen versiones especiales que comparten el mismo número de Pokédex, pero como ese número no se puede repetir en la base de datos, se dejan fuera.
+- **Lista con Internet**: páginas de **50** formas normales; la siguiente se pide al acercarse al final (scroll infinito). El `id` siempre desempata el orden, así las páginas no repiten ni saltan Pokémon.
+- **Sync del catálogo**: páginas de **200** de todas las formas, ordenadas por `id`; termina cuando llega una página con menos de 200.
+- Se usa `offset` porque PokeAPI (Hasura) no ofrece cursores.
 
-**Configuración del cliente**
-- `FetchPolicy.noCache` hace que siempre pregunte a la API y no guarde copia en memoria. La única persistencia es Drift.
-- `queryRequestTimeout: null` apaga el límite oculto de 5 s de la librería. En su lugar se usan límites propios
-    - **30 s** por página del catálogo.
-    - **5 s** para comprobar la conexión.
-- Las consultas se traducen (`gql(...)`) una sola vez y se reutilizan.
+**Cliente**
+- `FetchPolicy.noCache`: siempre pregunta a la API; la única persistencia es Drift.
+- Timeouts propios: **30 s** por petición y **5 s** para comprobar la conexión (RNF-RES-01).
+- El JSON de la respuesta se convierte en otro isolate (`httpResponseDecoder` + `Isolate.run`).
 
 ---
 
 ## 9. Estrategia de sincronización
 
-**Cuándo se sincroniza**
+**Cuándo se sincroniza el catálogo (PS-04, OF-20)**
 
-| Evento | ¿Descarga? |
+| Evento | Qué hace |
 |---|---|
-| Al abrir la app | Siempre |
-| Al recuperar la conexión | Siempre |
-| Al tocar «Reintentar» | Siempre |
+| Al abrir la app | Sync completo del catálogo |
+| Al recuperar la conexión | Sync completo |
+| Cada 10 minutos, mientras está en línea y en pantalla | Sync completo |
+| Al deslizar hacia abajo en la lista | Recarga la lista desde la API y lanza el sync |
+| Al abrir un detalle con Internet | Se descarga y sobrescribe el detalle de esa forma |
 
-Cada descarga son 6 peticiones. Nunca se sincroniza de forma continua. Si se llegara al límite de 100 peticiones por hora, la API responde con un error 429. La app sigue mostrando los datos guardados y avisa al usuario.
+![Sincronización del catálogo](docs/diagramas/04-sincronizacion.png)
 
-En la entrega final se agregarán la comprobación al abrir el detalle y una comprobación periódica mientras el servicio esté disponible.
-
-**Cómo funciona el motor** (`PokemonCatalogSync`)
-
-```
-1. Lee SyncMetadata para saber por qué offset iba (0 si la última terminó bien)
-2. Repite
-     anota "en curso" y el offset
-     pide 200 Pokémon a la API
-     los guarda en Drift (una transacción por página)
-     suma 200 al offset
-   hasta que llegue una página con menos de 200
-3. Anota "éxito", la hora y offset 0
-   Si algo falla, anota "error" y deja el offset para continuar desde ahí
-```
+**Motor** (`PokemonCatalogSync`)
+1. Lee `SyncMetadata` para saber en qué offset iba (0 si la última terminó bien).
+2. Por cada página: anota «en curso» y el offset, pide 200 a la API, la guarda en **una transacción** y avanza.
+3. Al terminar anota «éxito», la hora y offset 0. Si falla, anota «error» y deja el offset para continuar desde ahí.
 
 **Garantías**
-- **Sin duplicados.** Los Pokémon, tipos y habilidades se guardan con *upsert* (insertar si no existe, actualizar si existe), usando el id de la API como clave.
-- **Sin datos a medias.** Cada página se guarda en una **transacción** con un *batch*. Si algo falla, no queda nada parcial.
-- **Reanudable.** Si la descarga se corta, la próxima sigue desde donde quedó. Después de cada página se anota cuántos Pokémon se han descargado (el *offset*).
-- **Nunca dos a la vez.** Si ya hay una descarga en curso, no empieza otra (variable `_isRunning`).
-- **Relaciones exactas.** Los tipos y habilidades de cada Pokémon se reemplazan completos, tal como vienen de la API.
-- **Los favoritos no se tocan.**
+- **Sin duplicados (PS-05, PS-06)**: claves estables de PokeAPI (`id`) y *upsert* (`insertOnConflictUpdate`). Las relaciones de cada forma (tipos, habilidades, nombres de forma, movimientos, juegos) se reemplazan completas.
+- **Sin datos a medias (RNF-RES-04)**: cada página y cada detalle se guardan en una transacción.
+- **Reanudable (PS-07)**: el offset se guarda después de cada página.
+- **Nunca dos a la vez (RNF-RES-03)**: el motor no empieza si ya hay uno en curso; dos widgets que piden el mismo detalle comparten la petición (`FutureProvider.family`).
+- **Reintentos con backoff (RNF-RES-02)**: hasta 3 reintentos esperando 2, 4 y 8 s. Sin Internet no se reintenta: se espera a que vuelva la conexión.
 
-**Cómo se restauran los datos cambiados en la base local**
-
-Si alguien modifica un dato del catálogo directamente en la base de datos (por ejemplo, con un inspector), la app no se entera, porque nadie le avisa qué cambió. La única forma de saber si un dato está mal es compararlo con PokeAPI, y para eso hay que descargarlo.
-
-Por eso cada sincronización descarga el catálogo completo y lo guarda encima de lo que había. Lo que fue alterado vuelve a quedar como en PokeAPI y lo demás queda igual. Descargar y sobrescribir es, al mismo tiempo, detectar y restaurar. Siempre gana el dato de PokeAPI, y los favoritos nunca se tocan.
+**Restauración de datos alterados (OF-19, PS-12)**
+Cada sync descarga el catálogo completo y lo escribe encima, y cada apertura del detalle con Internet sobrescribe ese detalle. Un dato alterado en la base vuelve al valor de PokeAPI en la siguiente comprobación (al abrir, al reconectar, cada 10 minutos o al abrir el detalle). Descargar y sobrescribir es a la vez detectar y restaurar; siempre gana PokeAPI. Las tablas del usuario no se tocan.
 
 ---
 
 ## 10. Persistencia local
 
-La base de datos es SQLite con Drift, en el archivo `pokedex_database`.
+SQLite con Drift, archivo `pokedex_database`, claves foráneas activadas (`PRAGMA foreign_keys = ON`).
 
-| Tabla | Qué guarda | Clave |
-|---|---|---|
-| `Pokemons` | id, nombre interno, nombre oficial, número de Pokédex, altura (m), peso (kg), URL de la imagen, fecha de actualización | `id` (de la API) |
-| `Types` | cada tipo una sola vez | `id` |
-| `PokemonTypes` | pares Pokémon ↔ tipo, con `slot` (1 = principal) | `pokemonId` + `typeId` |
-| `Abilities` | cada habilidad una sola vez | `id` |
-| `PokemonAbilities` | pares Pokémon ↔ habilidad, con `isHidden` (si la habilidad es oculta) | `pokemonId` + `abilityId` |
-| `Favorites` | Pokémon favoritos del usuario | `pokemonId` |
-| `SyncMetadata` | estado del sync, última vez que terminó bien y offset | `resourceKey` |
+**Modelo (PS-01)**: especies y formas separadas (una especie tiene varias formas; tipos, habilidades y movimientos son de cada forma). Los textos que dependen del idioma van en tablas de nombres con una fila por idioma.
 
-**Detalles**
-- **Claves foráneas activadas** (`PRAGMA foreign_keys = ON` al abrir), con borrado en cascada en las tablas intermedias.
-- **Índices**
-    - `idx_pokemon_display_name` en `Pokemons.displayName`, para la búsqueda.
-    - `idx_pokemon_types_type` en `PokemonTypes.typeId`, para el filtro por tipo.
-    - El número de Pokédex es único, así que también tiene índice (lo usa el orden de la lista).
-- **Lectura.** Los Pokémon y sus tipos se leen con **un solo join** y se agrupan en Dart.
-- **Unidades convertidas al guardar.** La API da decímetros y hectogramos. Se guardan metros y kilogramos.
+![Modelo de datos local](docs/diagramas/02-modelo-datos.png)
 
-**Imágenes.** En Drift solo se guarda la URL. Cada imagen se descarga la primera vez que aparece y se guarda en una caché propia (**1.500 imágenes durante 365 días**), cargada al tamaño de la tarjeta para ahorrar memoria.
+| Grupo | Tablas |
+|---|---|
+| Catálogo | `PokemonSpecies`, `Pokemons`, `PokemonFormNames`, `Types`, `TypeNames`, `PokemonTypes`, `Abilities`, `AbilityNames`, `PokemonAbilities` |
+| Detalle | `Evolutions`, `ItemNames`, `EggGroups`, `EggGroupNames`, `SpeciesEggGroups`, `VersionGroups`, `VersionGroupNames`, `Moves`, `MoveNames`, `PokemonMoves`, `PokemonGames`, `GameNames`, `TypeEfficacies` |
+| Usuario | `Favorites`, `AppSettings`, `TriviaResults`, `TriviaAnswers`, `Achievements` |
+| Sincronización | `SyncMetadata` (estado, última vez exitosa y offset por recurso; el detalle usa `pokemon_detail:<id>`) |
+
+**Índices (RNF-REN-02)**
+
+| Índice | Para qué |
+|---|---|
+| `idx_species_display_name` | Búsqueda por nombre |
+| `idx_species_generation` | Filtro por generación |
+| `idx_pokemon_types_type` | Filtro por tipo |
+| `idx_pokemon_base_stat_total` | Orden por total |
+| `PokemonSpecies.nationalDexNumber` (único) | Orden por número y búsqueda por número |
+| `idx_pokemon_species` | Formas de una especie (selector de formas) |
+| `idx_species_evolution_chain`, `idx_evolutions_from` | Cadena de evolución sin Internet |
+| `idx_pokemon_moves_version` | Movimientos de una forma por juego |
+| `idx_trivia_results_score` | Ranking de la trivia |
+| `idx_trivia_answers_result` | Respuestas de una partida |
+
+**Imágenes (PS-08)**: en Drift solo se guarda la URL. Cada imagen se guarda en una caché propia (**1.500 imágenes, 365 días**) y se decodifica al tamaño en que se ve (`memCacheWidth`, RNF-REN-04). Sin la imagen se muestra un ícono de respaldo.
+
+**Rendimiento (RNF-REN-01, 03)**: listas con `ListView.builder`; el JSON se decodifica en otro isolate y Drift escribe en el isolate de `drift_flutter`.
 
 ---
 
 ## 11. Gestión de conectividad
 
-**Estados del indicador**
-
 | Estado | Símbolo | Significado |
 |---|---|---|
-| En línea | ● verde | hay red y PokeAPI responde |
-| Sin conexión | ○ gris | no se pudo llegar al servidor |
-| Sin servicio | ▲ naranja | hay red, pero PokeAPI no responde bien |
-| Sincronizando | ↻ azul | se están descargando datos (tiene prioridad) |
-| Verificando | ○ gris claro | la app acaba de abrir y todavía no sabe el estado (dura menos de un segundo) |
+| En línea | ● verde | Hay red y PokeAPI responde |
+| Sin conexión | ○ gris | No se pudo llegar al servidor |
+| Sin servicio | ▲ naranja | Hay red, pero PokeAPI no responde bien |
+| Sincronizando | ↻ azul | Se está descargando el catálogo (tiene prioridad visual) |
+| Verificando | ○ gris | La app acaba de abrir y aún no sabe el estado |
 
-Cada estado tiene **ícono y texto**, no solo color. Al tocar el indicador se comprueba la conexión en ese momento y se abre un panel con el origen de los datos y la hora de la última actualización (formato 12 h).
+- **Estado real (IND-02)**: no basta con el Wi-Fi. Se envía a PokeAPI una consulta mínima (1 Pokémon, 5 s). Si responde, *En línea*; si el servidor responde con error, *Sin servicio*; si no se llega, *Sin conexión*; si se agota el tiempo, se desempata con `connectivity_plus`.
+- **Cuándo se comprueba**: al abrir, al cambiar la red (esperando 1,5 s para que se estabilice), cada 30 s mientras no esté en línea, al tocar el indicador y cuando una petición falla.
+- **Origen y vigencia (IND-04)**: al tocar el indicador se abre un panel con el estado, si los datos vienen de PokeAPI o de la base, y la hora.
+- **Accesibilidad (IND-05)**: ícono y texto, no solo color, y una etiqueta `Semantics` con el estado, el origen y la hora completos.
 
-**Cómo se decide el estado.** No basta con saber si hay Wi-Fi. Se envía a PokeAPI una consulta mínima (1 Pokémon, solo su id, 5 s máximo) y el estado depende del resultado.
+![Estados de conectividad](docs/diagramas/05-estados-conexion.png)
 
-| Resultado | Estado |
-|---|---|
-| Respondió bien | En línea |
-| El servidor respondió con un error (HTTP, cuerpo que no es JSON o errores GraphQL) | Sin servicio |
-| No se pudo llegar al servidor | Sin conexión |
-| Se agotó el tiempo | Se desempata con `connectivity_plus`. Si hay red, Sin servicio. Si no, Sin conexión |
-
-**Cuándo se comprueba**
-- Al abrir la app.
-- Cuando cambia la red, esperando **1,5 s** para que se estabilice.
-- Cada **30 s**, solo mientras no esté en línea.
-- Al tocar el indicador.
-
-Nunca hay dos comprobaciones a la vez (variable `_isChecking`). Al pasar de *Sin conexión* o *Sin servicio* a *En línea*, la app **sincroniza sola**.
-
-**Simular que la API no responde.** Solo en modo debug (`flutter run`):
-
-1. Mantener presionado el indicador. Aparece «Simulación activada: PokeAPI no responde».
-2. Desde ese momento, todas las consultas van a `https://graphql.pokeapi.co/simulacion-api-caida`, una dirección del mismo servidor que responde **404 con una página HTML**, como en una caída real. Con la red activa, el indicador muestra *Sin servicio*, nunca *En línea*.
-3. Deslizar hacia abajo en la lista para pedir una actualización. La consola muestra los reintentos: `[Sync] Página con offset 0 falló (ServerException). Reintento 1/3 en 2 s`, luego 4 s y 8 s. Los datos guardados se conservan.
-4. Mantener presionado otra vez para desactivarla. El indicador vuelve a *En línea* y la app sincroniza sola.
-
-El interruptor está en `lib/core/network/api_outage_simulation.dart` y el cliente lo consulta en cada petición con `Link.split`.
+**Simular que la API no responde (PA-08)**, solo en modo debug:
+1. Mantener presionado el indicador → «Simulación activada: PokeAPI no responde».
+2. Las consultas van a `https://graphql.pokeapi.co/simulacion-api-caida` (el mismo servidor, que responde 404 con HTML). El indicador muestra *Sin servicio* y los datos salen de la base.
+3. Deslizar hacia abajo en la lista: la consola muestra los reintentos del sync con backoff (2, 4 y 8 s).
+4. Mantener presionado otra vez para desactivarla; el indicador vuelve a *En línea* y la app sincroniza sola.
 
 ---
 
 ## 12. Funcionalidades adicionales implementadas
 
-- **Nombre oficial** de cada Pokémon («Mr. Mime», «Nidoran♀») en vez del nombre interno de la API.
-- **Tarjetas con el color del tipo principal** y etiquetas con el nombre de cada tipo.
-- **Panel de estado** al tocar el indicador, con la hora de la última actualización.
+**Trivia (reglas documentadas, RF-TRV-02, 04 y 05)** — todas en `lib/features/trivia/domain/usecases/trivia_rules.dart`
+
+| Regla | Valor |
+|---|---|
+| Preguntas por partida | 10, con 4 opciones |
+| Tiempo por pregunta | 15 s (al agotarse cuenta como fallo) |
+| Puntos | Acierto: 100 + 10 por cada segundo restante. Fallo: 0. Máximo 2.500 |
+| Umbral sin Internet | Al menos 10 Pokémon con la imagen guardada (la silueta la necesita); si no, se explica cuántos hay |
+| Ranking | Las 10 mejores partidas |
+
+| Logro | Se desbloquea al… |
+|---|---|
+| Primera partida | Terminar una partida |
+| Buen ojo | Acertar 7 o más en una partida |
+| Maestro Pokémon | Acertar las 10 |
+| Rayo | Conseguir 2.000 puntos o más |
+| Constante | Jugar 5 partidas |
+
+**Idiomas**: la trivia está en español e inglés (`lib/l10n`). El ícono de idioma de la trivia cambia también el idioma de los datos de PokeAPI en toda la app (tipos, habilidades, movimientos, grupos huevo, juegos), porque se guardan los dos idiomas.
+
+**Otras**
+- Pokémon Card compartible como imagen (`RepaintBoundary` → PNG → `share_plus`), también sin Internet.
+- Tarjetas y barras con el color del tipo principal.
+- Selector de formas con la forma anterior visible mientras carga la nueva.
+- Medición del tiempo de guardado de favoritos en consola (RF-FAV-04, menos de 150 ms).
+
+**Accesibilidad (RNF-ACC)**: etiquetas `Semantics` y *tooltips*, contraste mínimo 4.5:1 en textos secundarios, zonas táctiles de 48 dp, estados con ícono y texto además de color, y anchos que crecen con la letra del sistema (200 %).
 
 ---
 
 ## 13. Limitaciones conocidas
 
-- **Wi-Fi sin salida a Internet.** Por ejemplo, el de un hotel antes de iniciar sesión. Se muestra como *Sin servicio* en vez de *Sin conexión*. Distinguirlo exigiría consultar otro servidor además de PokeAPI.
-- **Simulador de iPhone.** Usa la red de la Mac y no siempre avisa cuando cambia. Al apagar el Wi-Fi de la Mac puede mostrar *Sin servicio* unos segundos antes de *Sin conexión*. En un teléfono real o en un emulador Android funciona bien.
-- **Imágenes nunca vistas.** Sin Internet se muestra un ícono de respaldo, pero los datos del Pokémon sí aparecen.
-- **Límite de peticiones.** Cada vez que se abre la app se descarga el catálogo (6 peticiones). Si se abre muchas veces en una hora, PokeAPI puede rechazar las consultas por un rato. La app sigue funcionando con los datos guardados.
+- **Límite de PokeAPI (100 peticiones por hora)**: el sync completo son 7 peticiones; sumado a la lista y los detalles con Internet, un uso muy intenso puede recibir el error 429 por un rato. La app sigue con los datos guardados y lo indica.
+- **Idioma**: solo la trivia está traducida; el resto de los textos propios de la app está en español. Algunas formas (Gigamax) no tienen nombre en español en PokeAPI y se muestran en inglés.
+- **Wi-Fi sin salida a Internet** (portal cautivo): se muestra *Sin servicio* en vez de *Sin conexión*.
+- **Detalles nunca abiertos**: sin Internet muestran lo del catálogo y un aviso de que falta descargar el detalle.
+- **Imágenes nunca vistas**: sin Internet se muestra un ícono de respaldo.
+- **Sin migraciones**: un cambio de esquema exige reinstalar (la app no está publicada).
 
-**Pendiente para la entrega final.** Detalle completo, favoritos, búsqueda y filtros, trivia, comprobación de datos alterados al abrir el detalle y de forma periódica, reintentos con espera exponencial (*backoff*), diseño para tablets, internacionalización, accesibilidad completa y capturas del indicador en sus cuatro estados.
+---
+
+## Capturas
+
+En [docs/capturas](docs/capturas): lista, detalle, favoritos, trivia y el indicador en sus cuatro estados (en línea, sin conexión, sin servicio y sincronizando).
 
 ---
 
@@ -330,4 +343,4 @@ El interruptor está en `lib/core/network/api_outage_simulation.dart` y el clien
 
 ## Uso de inteligencia artificial
 
-Durante el desarrollo se usó **Claude** como asistente para explicar conceptos, proponer código y revisar el proyecto.
+Durante el desarrollo se usó **Claude** (Anthropic) como asistente para explicar conceptos, proponer diseños y código, y revisar el proyecto. Todo el código fue revisado, probado y entendido por el autor, que es responsable de él.

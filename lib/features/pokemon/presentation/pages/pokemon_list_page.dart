@@ -86,6 +86,10 @@ class PokemonListPage extends ConsumerWidget {
                   onPressed: () => showModalBottomSheet<void>(
                     context: context,
                     isScrollControlled: true,
+                    showDragHandle: true,
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+                    ),
                     builder: (_) => const PokemonFiltersSheet(),
                   ),
                   icon: Badge(
@@ -372,7 +376,7 @@ class _MessageState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey),
+              style: const TextStyle(color: secondaryTextColor),
             ),
             if (retry != null) ...[
               const SizedBox(height: 16),

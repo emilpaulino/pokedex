@@ -32,7 +32,12 @@ class _HomePageState extends State<HomePage> {
             HeroMode(enabled: i == _index, child: _pages[i]),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      // Línea fina arriba para separar la barra del contenido.
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Colors.black12)),
+        ),
+        child: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (index) => setState(() => _index = index),
         destinations: const [
@@ -51,6 +56,7 @@ class _HomePageState extends State<HomePage> {
             label: 'Trivia',
           ),
         ],
+        ),
       ),
     );
   }

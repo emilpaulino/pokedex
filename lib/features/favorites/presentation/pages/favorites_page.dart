@@ -90,7 +90,7 @@ class _EmptyFavorites extends StatelessWidget {
               'Toca el corazón de un Pokémon para guardarlo aquí. '
               'Tus favoritos también se ven sin Internet.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(color: secondaryTextColor),
             ),
           ],
         ),

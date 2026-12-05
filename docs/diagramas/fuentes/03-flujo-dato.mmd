@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  participant UI as PokemonDetailPage
+  participant P as pokemonDetailProvider
+  participant R as PokemonRepositoryImpl
+  participant API as Remote (GraphQL)
+  participant DB as Local (Drift)
+  participant M as ConnectionMonitor
+
+  UI->>P: watch(pokemonDetailProvider(id))
+  P->>R: getPokemonDetail(id)
+  alt En línea
+    R->>API: FetchPokemonDetail(id, languages)
+    alt La API responde
+      API-->>R: JSON (decodificado en otro isolate)
+      R->>DB: savePokemonDetail (una transacción, sobrescribe → OF-19)
+      R-->>P: detalle de la API (fromApi = true)
+    else Error, tiempo agotado o 429
+      API-->>R: excepción → Failure
+      R->>DB: getPokemonDetail(id)
+      DB-->>R: lo guardado
+      R-->>P: detalle de la base + failure
+      P->>M: checkNow() → «Sin servicio»
+    end
+  else Sin conexión
+    R->>DB: getPokemonDetail(id)
+    DB-->>R: lo guardado (o null)
+    R-->>P: detalle de la base
+  end
+  P-->>UI: AsyncData → secciones
+  Note over P,M: El provider observa el monitor: al cambiar la conexión<br/>se recalcula solo y vuelve a elegir la fuente.

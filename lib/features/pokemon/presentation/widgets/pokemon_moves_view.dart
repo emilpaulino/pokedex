@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/widgets/connection_indicator.dart';
+import '../../../../app/theme.dart';
+
 import '../../../../core/l10n/app_language_provider.dart';
 import '../../domain/entities/pokemon_detail.dart';
-import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
-import '../widgets/type_chip.dart';
+import 'type_chip.dart';
 
 /// Los métodos que pide RF-DET-05, con su texto.
 const _methods = [
@@ -16,20 +16,21 @@ const _methods = [
   ('egg', 'Huevo'),
 ];
 
-/// Los movimientos de una forma (RF-DET-05): por defecto el grupo de juegos
-/// más reciente y el método por nivel; filtro por método, orden por nivel o
-/// por nombre, y una lista virtualizada (solo se construyen las filas que se
-/// ven).
-class PokemonMovesPage extends ConsumerStatefulWidget {
-  const PokemonMovesPage({super.key, required this.pokemonId});
+/// Los movimientos de una forma (RF-DET-05), en la pestaña «Movimientos» del
+/// detalle: por defecto el grupo de juegos más reciente y el método por
+/// nivel; filtro por método, orden por nivel o por nombre, y una lista
+/// virtualizada (solo se construyen las filas que se ven).
+class PokemonMovesView extends ConsumerStatefulWidget {
+  const PokemonMovesView({super.key, required this.detail});
 
-  final int pokemonId;
+  /// El detalle que se está viendo (la forma elegida).
+  final PokemonDetail detail;
 
   @override
-  ConsumerState<PokemonMovesPage> createState() => _PokemonMovesPageState();
+  ConsumerState<PokemonMovesView> createState() => _PokemonMovesViewState();
 }
 
-class _PokemonMovesPageState extends ConsumerState<PokemonMovesPage> {
+class _PokemonMovesViewState extends ConsumerState<PokemonMovesView> {
   /// El grupo de juegos elegido. Null: todavía no se eligió y se usa el más
   /// reciente.
   int? _versionGroupId;
@@ -39,34 +40,21 @@ class _PokemonMovesPageState extends ConsumerState<PokemonMovesPage> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(appLanguageProvider);
-
-    // El mismo provider del detalle, que sigue abierto debajo: no se vuelve
-    // a pedir nada a la API ni a la base.
-    final result = ref.watch(pokemonDetailProvider(widget.pokemonId));
-    final detail = result.value?.detail;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          detail == null
-              ? 'Movimientos'
-              : 'Movimientos de ${detail.pokemon.displayName}',
-        ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: ConnectionIndicator(),
+    if (widget.detail.moves.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            widget.detail.isComplete
+                ? 'No aprende movimientos registrados.'
+                : 'Los movimientos se descargan al abrirlo con Internet.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: secondaryTextColor),
           ),
-        ],
-      ),
-      body: detail != null
-          ? _buildMoves(detail, language)
-          : Center(
-              child: result.isLoading
-                  ? const CircularProgressIndicator()
-                  : const Text('No se pudieron leer los movimientos.'),
-            ),
-    );
+        ),
+      );
+    }
+    return _buildMoves(widget.detail, language);
   }
 
   Widget _buildMoves(PokemonDetail detail, String language) {
@@ -158,7 +146,7 @@ class _PokemonMovesPageState extends ConsumerState<PokemonMovesPage> {
                     child: Text(
                       'No aprende movimientos por este método en este juego.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: secondaryTextColor),
                     ),
                   ),
                 )
@@ -171,7 +159,7 @@ class _PokemonMovesPageState extends ConsumerState<PokemonMovesPage> {
                     return ListTile(
                       leading: _method == 'level-up'
                           ? SizedBox(
-                              width: 40,
+                              width: MediaQuery.textScalerOf(context).scale(40),
                               child: Text(
                                 // Nivel 0: lo aprende al evolucionar.
                                 move.level == 0 ? 'Evo.' : '${move.level}',

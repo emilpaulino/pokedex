@@ -10,9 +10,9 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_image.dart';
+import '../widgets/pokemon_moves_view.dart';
 import '../widgets/type_chip.dart';
 import 'pokemon_card_page.dart';
-import 'pokemon_moves_page.dart';
 
 /// Largo máximo del efecto de una habilidad
 const _maxEffectLength = 160;
@@ -69,6 +69,8 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        // En el detalle el nombre va a la izquierda, junto a la flecha.
+        centerTitle: false,
         title: Text(pokemon?.displayName ?? ''),
         actions: [
           // La forma que se está viendo. El detalle ya se descargó al
@@ -92,8 +94,43 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: _buildBody(
+        context: context,
+        pokemon: pokemon,
+        detail: detail,
+        formName: formName,
+        isLoading: result.isLoading,
+        noDetail: result.when(
+          data: (_) => _Message(
+            text:
+                'Este Pokémon no está guardado. '
+                'Conéctate a Internet para verlo.',
+            onRetry: retry,
+          ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => _Message(
+            text: 'No se pudo leer el detalle guardado.',
+            onRetry: retry,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// El encabezado (imagen, nombre, tipos, formas) se desplaza hacia arriba y
+  /// las pestañas quedan fijas debajo de la barra. Cada pestaña tiene poco
+  /// contenido en vez de una sola columna muy larga.
+  Widget _buildBody({
+    required BuildContext context,
+    required Pokemon? pokemon,
+    required PokemonDetail? detail,
+    required String? formName,
+    required bool isLoading,
+    required Widget noDetail,
+  }) {
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Column(
         children: [
           if (pokemon != null)
             _Header(
@@ -103,46 +140,171 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
               // Siempre la etiqueta de la tarjeta, para que la imagen vuelva
               // animada a la lista aunque se haya cambiado de forma.
               heroTag: PokemonImage.heroTagFor(widget.pokemonId),
+              formSelector: detail != null && detail.forms.length > 1
+                  ? _FormSelector(
+                      forms: detail.forms,
+                      selectedId: _selectedId,
+                      speciesName: detail.pokemon.displayName,
+                      onSelected: (id) => _selectForm(id, detail),
+                    )
+                  : null,
             ),
-          if (detail != null && detail.forms.length > 1) ...[
-            const SizedBox(height: 16),
-            _FormSelector(
-              forms: detail.forms,
-              selectedId: _selectedId,
-              speciesName: detail.pokemon.displayName,
-              onSelected: (id) => _selectForm(id, detail),
-            ),
-          ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           // Barra fina mientras carga con algo ya visible (otra forma o
           // recarga al cambiar la conexión). Alto fijo: el contenido no salta.
           SizedBox(
             height: 4,
-            child: result.isLoading && detail != null
+            child: isLoading && detail != null
                 ? const LinearProgressIndicator()
                 : null,
           ),
-          const SizedBox(height: 16),
-          if (detail != null)
-            _Sections(detail: detail)
-          else
-            result.when(
-              data: (_) => _Message(
-                text:
-                    'Este Pokémon no está guardado. '
-                    'Conéctate a Internet para verlo.',
-                onRetry: retry,
-              ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => _Message(
-                text: 'No se pudo leer el detalle guardado.',
-                onRetry: retry,
-              ),
-            ),
         ],
       ),
     );
+
+    if (detail == null) {
+      return ListView(
+        children: [
+          header,
+          const SizedBox(height: 24),
+          Padding(padding: const EdgeInsets.all(20), child: noDetail),
+        ],
+      );
+    }
+
+    final color =
+        pokemonTypeColors[detail.pokemon.primaryType?.name] ??
+        cardFallbackColor;
+
+    return DefaultTabController(
+      length: 4,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverToBoxAdapter(child: header),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _TabBarHeader(
+              TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                // Colores neutros: el color del tipo (por ejemplo, el verde
+                // claro de Planta) no tiene contraste suficiente para texto.
+                labelColor: Colors.black87,
+                unselectedLabelColor: secondaryTextColor,
+                labelStyle: const TextStyle(fontWeight: FontWeight.bold),
+                indicatorColor: Colors.black87,
+                indicatorSize: TabBarIndicatorSize.label,
+                dividerColor: Colors.black12,
+                tabs: const [
+                  Tab(text: 'Info'),
+                  Tab(text: 'Estadísticas'),
+                  Tab(text: 'Evoluciones'),
+                  Tab(text: 'Movimientos'),
+                ],
+              ),
+            ),
+          ),
+        ],
+        body: TabBarView(
+          children: [
+            _TabList(
+              key: const PageStorageKey('info'),
+              children: [
+                if (!detail.isComplete) ...[
+                  const _MissingDetailBanner(),
+                  const SizedBox(height: 20),
+                ],
+                _Section(
+                  title: 'Habilidades',
+                  child: _Abilities(
+                    abilities: detail.abilities,
+                    isComplete: detail.isComplete,
+                  ),
+                ),
+                _Section(title: 'Datos', child: _Info(detail: detail)),
+                _Section(
+                  title: 'Juegos',
+                  child: _Games(
+                    games: detail.games,
+                    isComplete: detail.isComplete,
+                  ),
+                ),
+              ],
+            ),
+            _TabList(
+              key: const PageStorageKey('stats'),
+              children: [
+                _Section(
+                  title: 'Estadísticas base',
+                  child: _Stats(stats: detail.stats, color: color),
+                ),
+                _Section(
+                  title: 'Debilidades y resistencias',
+                  child: _Matchups(matchups: detail.matchups),
+                ),
+              ],
+            ),
+            _TabList(
+              key: const PageStorageKey('evolutions'),
+              children: [_Evolutions(detail: detail)],
+            ),
+            // Clave por forma: al cambiar de forma, los filtros vuelven a
+            // los de por defecto.
+            PokemonMovesView(
+              key: ValueKey('moves-${detail.pokemon.id}'),
+              detail: detail,
+            ),
+          ],
+        ),
+      ),
+    );
   }
+}
+
+/// El contenido de una pestaña, con el mismo margen en todas.
+class _TabList extends StatelessWidget {
+  const _TabList({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+      children: children,
+    );
+  }
+}
+
+/// Mantiene las pestañas fijas debajo de la barra mientras el encabezado se
+/// desplaza.
+class _TabBarHeader extends SliverPersistentHeaderDelegate {
+  _TabBarHeader(this.tabBar);
+
+  final TabBar tabBar;
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: tabBar,
+    );
+  }
+
+  @override
+  bool shouldRebuild(_TabBarHeader oldDelegate) => oldDelegate.tabBar != tabBar;
 }
 
 /// Lo que se muestra de una forma. La normal no tiene nombre propio, así que
@@ -158,6 +320,7 @@ class _Header extends StatefulWidget {
     required this.heroTag,
     this.shinyUrl,
     this.formName,
+    this.formSelector,
   });
 
   final Pokemon pokemon;
@@ -166,6 +329,9 @@ class _Header extends StatefulWidget {
 
   /// Nombre de la forma («Forma de Alola»). Null en la forma normal.
   final String? formName;
+
+  /// El botón para cambiar de forma. Null si la especie tiene una sola.
+  final Widget? formSelector;
 
   @override
   State<_Header> createState() => _HeaderState();
@@ -182,11 +348,13 @@ class _HeaderState extends State<_Header> {
     final textTheme = Theme.of(context).textTheme;
     final url = _showShiny && shinyUrl != null ? shinyUrl : pokemon.artworkUrl;
 
-    return Column(
+    // Imagen a la izquierda y datos a la derecha: ocupa la mitad de alto
+    // que con todo en una columna.
+    return Row(
       children: [
         Stack(
           children: [
-            PokemonImage(url: url, size: 220, heroTag: widget.heroTag),
+            PokemonImage(url: url, size: 150, heroTag: widget.heroTag),
             if (shinyUrl != null)
               Positioned(
                 right: 0,
@@ -201,38 +369,53 @@ class _HeaderState extends State<_Header> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          formatDexNumber(pokemon.nationalDexNumber),
-          style: textTheme.titleMedium?.copyWith(
-            color: Colors.black54,
-            fontWeight: FontWeight.bold,
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                formatDexNumber(pokemon.nationalDexNumber),
+                style: textTheme.titleMedium?.copyWith(
+                  color: Colors.black54,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                pokemon.displayName,
+                style: textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (formName != null)
+                Text(
+                  formName,
+                  style: textTheme.titleSmall?.copyWith(
+                    color: Colors.black54,
+                  ),
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final type in pokemon.types) TypeChip(type: type),
+                ],
+              ),
+              if (widget.formSelector case final selector?) ...[
+                const SizedBox(height: 8),
+                selector,
+              ],
+            ],
           ),
-        ),
-        Text(
-          pokemon.displayName,
-          textAlign: TextAlign.center,
-          style: textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        if (formName != null)
-          Text(
-            formName,
-            textAlign: TextAlign.center,
-            style: textTheme.titleMedium?.copyWith(color: Colors.black54),
-          ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          children: [for (final type in pokemon.types) TypeChip(type: type)],
         ),
       ],
     );
   }
 }
 
-/// Las formas de la especie como chips, con desplazamiento horizontal
+/// Un botón «Formas (3)» que abre la lista de formas en una hoja inferior.
+/// Ocupa una línea en el encabezado en vez de una fila de chips que no cabe
 /// (Pikachu tiene más de 15). Elegir una pide su detalle (RF-DET-08).
 class _FormSelector extends ConsumerWidget {
   const _FormSelector({
@@ -251,76 +434,68 @@ class _FormSelector extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(appLanguageProvider);
 
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: forms.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final form = forms[index];
-          return ChoiceChip(
-            label: Text(_formLabel(form, speciesName, language)),
-            selected: form.id == selectedId,
-            onSelected: (_) => onSelected(form.id),
-          );
-        },
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 40),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        visualDensity: VisualDensity.compact,
       ),
-    );
-  }
-}
-
-/// Todas las secciones del detalle.
-class _Sections extends StatelessWidget {
-  const _Sections({required this.detail});
-
-  final PokemonDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        pokemonTypeColors[detail.pokemon.primaryType?.name] ??
-        cardFallbackColor;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (!detail.isComplete) ...[
-          const _MissingDetailBanner(),
-          const SizedBox(height: 20),
-        ],
-        _Section(
-          title: 'Estadísticas',
-          child: _Stats(stats: detail.stats, color: color),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
         ),
-        _Section(
-          title: 'Habilidades',
-          child: _Abilities(
-            abilities: detail.abilities,
-            isComplete: detail.isComplete,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Formas de $speciesName',
+                        style: Theme.of(sheetContext).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Cerrar',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(sheetContext),
+                    ),
+                  ],
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final form in forms)
+                      ListTile(
+                        title: Text(_formLabel(form, speciesName, language)),
+                        selected: form.id == selectedId,
+                        trailing: form.id == selectedId
+                            ? const Icon(Icons.check)
+                            : null,
+                        onTap: () {
+                          Navigator.pop(sheetContext);
+                          onSelected(form.id);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-        _Section(
-          title: 'Datos',
-          child: _Info(detail: detail),
-        ),
-        _Section(
-          title: 'Evoluciones',
-          child: _Evolutions(detail: detail),
-        ),
-        _Section(
-          title: 'Debilidades y resistencias',
-          child: _Matchups(matchups: detail.matchups),
-        ),
-        _Section(
-          title: 'Juegos',
-          child: _Games(games: detail.games, isComplete: detail.isComplete),
-        ),
-        _Section(
-          title: 'Movimientos',
-          child: _MovesButton(detail: detail),
-        ),
-      ],
+      ),
+      icon: const Icon(Icons.swap_horiz, size: 18),
+      label: Text('Formas (${forms.length})'),
     );
   }
 }
@@ -335,7 +510,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -410,35 +585,32 @@ class _StatRow extends StatelessWidget {
     final value = this.value;
     final fraction = value == null ? 0.0 : value / PokemonStats.max;
 
+    // Texto arriba y barra abajo, sin anchos fijos: con la letra al 200 %
+    // (RNF-ACC-04) los números no se cortan ni empujan la barra.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
+      child: Column(
         children: [
-          SizedBox(width: 100, child: Text(label)),
-          SizedBox(
-            width: 36,
-            child: Text(
-              value?.toString() ?? '—',
-              textAlign: TextAlign.right,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
+          Row(
+            children: [
+              Expanded(child: Text(label)),
+              Text(
+                value?.toString() ?? '—',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              if (value != null) ...[
+                const SizedBox(width: 12),
+                Text('${(fraction * 100).round()} %'),
+              ],
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-              color: color,
-              backgroundColor: color.withValues(alpha: 0.2),
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            child: Text(
-              value == null ? '' : '${(fraction * 100).round()} %',
-              textAlign: TextAlign.right,
-            ),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(
+            value: fraction,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+            color: color,
+            backgroundColor: color.withValues(alpha: 0.2),
           ),
         ],
       ),
@@ -484,7 +656,7 @@ class _Abilities extends ConsumerWidget {
                 else if (isComplete)
                   const Text(
                     'Sin descripción.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: secondaryTextColor),
                   ),
               ],
             ),
@@ -556,7 +728,11 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 100, child: Text(label)),
+          // Crece con el tamaño de la letra del teléfono (RNF-ACC-04).
+          SizedBox(
+            width: MediaQuery.textScalerOf(context).scale(100),
+            child: Text(label),
+          ),
           Expanded(
             child: Text(
               value,
@@ -637,7 +813,7 @@ class _EmptySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: const TextStyle(color: Colors.grey));
+    return Text(text, style: const TextStyle(color: secondaryTextColor));
   }
 }
 
@@ -845,44 +1021,80 @@ class _Games extends ConsumerWidget {
       for (final game in games) localizedName(game.names, game.name, language),
     };
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+    // Resumen: cuántos y los primeros; la lista completa en una hoja.
+    final preview = names.take(4).join(', ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final name in names)
-          Chip(label: Text(name), visualDensity: VisualDensity.compact),
-      ],
-    );
-  }
-}
-
-/// Los movimientos van en su propia página: pueden ser cientos y ahí la
-/// lista es virtualizada (solo se construyen las filas visibles).
-class _MovesButton extends StatelessWidget {
-  const _MovesButton({required this.detail});
-
-  final PokemonDetail detail;
-
-  @override
-  Widget build(BuildContext context) {
-    if (detail.moves.isEmpty) {
-      return _EmptySection(
-        detail.isComplete
-            ? 'No aprende movimientos registrados.'
-            : 'Se descarga al abrirlo con Internet.',
-      );
-    }
-
-    return OutlinedButton.icon(
-      onPressed: () => Navigator.push(
-        context,
-        MaterialPageRoute(
-          // La forma que se está viendo: cada forma tiene sus movimientos.
-          builder: (_) => PokemonMovesPage(pokemonId: detail.pokemon.id),
+        Text(
+          'Aparece en ${names.length} juegos',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-      ),
-      icon: const Icon(Icons.flash_on),
-      label: const Text('Ver movimientos'),
+        const SizedBox(height: 4),
+        Text(
+          names.length > 4 ? '$preview…' : preview,
+          style: const TextStyle(color: secondaryTextColor),
+        ),
+        if (names.length > 4)
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              showDragHandle: true,
+              // Ocupa como máximo el 70 % de la pantalla: queda espacio
+              // arriba para tocar fuera y cerrarla. También se cierra
+              // deslizando hacia abajo o con el botón de cerrar.
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+              ),
+              builder: (context) => SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Juegos (${names.length})',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Cerrar',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final name in names)
+                              Chip(
+                                label: Text(name),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            child: const Text('Ver todos'),
+          ),
+      ],
     );
   }
 }

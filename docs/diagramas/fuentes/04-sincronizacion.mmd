@@ -1,0 +1,14 @@
+flowchart TD
+  T["Disparador:<br/>abrir app · reconexión · cada 10 min en línea · deslizar en la lista"] --> L{"¿Ya hay un sync<br/>en curso?"}
+  L -- Sí --> X["No se empieza otro (RNF-RES-03)"]
+  L -- No --> O["Leer SyncMetadata<br/>offset guardado (0 si terminó bien)"]
+  O --> Q["Anotar «en curso» y el offset<br/>pedir 200 formas a PokeAPI"]
+  Q --> E{"¿Respondió?"}
+  E -- "Timeout o error del servidor" --> B{"¿Quedan reintentos?<br/>(máximo 3)"}
+  B -- Sí --> W["Esperar 2 s, 4 s, 8 s"] --> Q
+  B -- No --> F["Anotar «error» y dejar el offset<br/>(se reanuda desde aquí)"]
+  E -- "Sin red o 429" --> F
+  E -- Sí --> S["Guardar la página en una transacción<br/>upsert · reemplazar relaciones"]
+  S --> N{"¿Llegaron menos de 200?"}
+  N -- No --> A["offset += 200"] --> Q
+  N -- Sí --> OK["Anotar «éxito», la hora y offset 0<br/>→ el indicador muestra la última actualización"]

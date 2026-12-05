@@ -88,7 +88,7 @@ class TriviaHomePage extends ConsumerWidget {
               if (records.isEmpty) {
                 return Text(
                   l10n.triviaNoGames,
-                  style: const TextStyle(color: Colors.grey),
+                  style: const TextStyle(color: secondaryTextColor),
                 );
               }
               return Column(
@@ -140,7 +140,7 @@ class _AchievementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final (title, description) = achievementTexts(l10n, achievement);
-    final color = unlocked ? achievementColor : Colors.grey;
+    final color = unlocked ? achievementColor : secondaryTextColor;
 
     return Semantics(
       label: '$title. $description. ${unlocked ? '✓' : '🔒'}',
@@ -158,7 +158,7 @@ class _AchievementTile extends StatelessWidget {
           title,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: unlocked ? null : Colors.grey,
+            color: unlocked ? null : secondaryTextColor,
           ),
         ),
         subtitle: Text(description),

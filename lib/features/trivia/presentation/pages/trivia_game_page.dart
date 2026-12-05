@@ -111,7 +111,7 @@ class _Question extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             SizedBox(
-              width: 40,
+              width: MediaQuery.textScalerOf(context).scale(40),
               child: Text(
                 l10n.triviaSecondsLeft(game.secondsLeft),
                 textAlign: TextAlign.right,

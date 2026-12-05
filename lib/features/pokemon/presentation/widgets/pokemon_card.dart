@@ -45,10 +45,9 @@ class PokemonCard extends ConsumerWidget {
               onTap: onTap,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 110),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
+                // A la derecha queda un carril para el corazón, así no se
+                // monta encima de la imagen.
+                padding: const EdgeInsets.fromLTRB(16, 12, 44, 12),
                 child: Row(
                   children: [
                     // Datos del pokemon
@@ -67,7 +66,7 @@ class PokemonCard extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             pokemon.displayName,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
@@ -101,7 +100,7 @@ class PokemonCard extends ConsumerWidget {
         ),
         // Fuera del InkWell: tocar el corazón no abre el detalle.
         Positioned(
-          top: 0,
+          top: 4,
           right: 0,
           child: FavoriteButton(pokemonId: pokemon.id),
         ),
