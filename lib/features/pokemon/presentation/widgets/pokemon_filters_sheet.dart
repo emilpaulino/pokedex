@@ -40,9 +40,8 @@ class PokemonFiltersSheet extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'Filtros y orden',
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 TextButton(
@@ -63,60 +62,71 @@ class PokemonFiltersSheet extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-            Text('Ordenar por', style: sectionStyle),
-            const SizedBox(height: 8),
-            SegmentedButton<PokemonSort>(
-              segments: const [
-                ButtonSegment(value: PokemonSort.number, label: Text('Número')),
-                ButtonSegment(value: PokemonSort.name, label: Text('Nombre')),
-                ButtonSegment(value: PokemonSort.total, label: Text('Total')),
-              ],
-              selected: {filters.sort},
-              onSelectionChanged: (selection) =>
-                  notifier.setSort(selection.first),
-            ),
-            const SizedBox(height: 20),
-            Text('Tipo', style: sectionStyle),
-            const SizedBox(height: 8),
-            if (types.isEmpty)
-              const _NoOptions()
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final type in types)
-                    FilterChip(
-                      avatar: CircleAvatar(
-                        backgroundColor:
-                            pokemonTypeColors[type.name] ?? cardFallbackColor,
+                  Text('Ordenar por', style: sectionStyle),
+                  const SizedBox(height: 8),
+                  SegmentedButton<PokemonSort>(
+                    segments: const [
+                      ButtonSegment(
+                        value: PokemonSort.number,
+                        label: Text('Número'),
                       ),
-                      label: Text(
-                        localizedName(type.names, type.name, language),
+                      ButtonSegment(
+                        value: PokemonSort.name,
+                        label: Text('Nombre'),
                       ),
-                      selected: filters.typeId == type.id,
-                      onSelected: (_) => notifier.toggleType(type.id),
+                      ButtonSegment(
+                        value: PokemonSort.total,
+                        label: Text('Total'),
+                      ),
+                    ],
+                    selected: {filters.sort},
+                    onSelectionChanged: (selection) =>
+                        notifier.setSort(selection.first),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Tipo', style: sectionStyle),
+                  const SizedBox(height: 8),
+                  if (types.isEmpty)
+                    const _NoOptions()
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final type in types)
+                          FilterChip(
+                            avatar: CircleAvatar(
+                              backgroundColor:
+                                  pokemonTypeColors[type.name] ??
+                                  cardFallbackColor,
+                            ),
+                            label: Text(
+                              localizedName(type.names, type.name, language),
+                            ),
+                            selected: filters.typeId == type.id,
+                            onSelected: (_) => notifier.toggleType(type.id),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-            const SizedBox(height: 20),
-            Text('Generación', style: sectionStyle),
-            const SizedBox(height: 8),
-            if (generations.isEmpty)
-              const _NoOptions()
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final generation in generations)
-                    FilterChip(
-                      label: Text('Gen $generation'),
-                      selected: filters.generationId == generation,
-                      onSelected: (_) => notifier.toggleGeneration(generation),
+                  const SizedBox(height: 20),
+                  Text('Generación', style: sectionStyle),
+                  const SizedBox(height: 8),
+                  if (generations.isEmpty)
+                    const _NoOptions()
+                  else
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final generation in generations)
+                          FilterChip(
+                            label: Text('Gen $generation'),
+                            selected: filters.generationId == generation,
+                            onSelected: (_) =>
+                                notifier.toggleGeneration(generation),
+                          ),
+                      ],
                     ),
-                ],
-              ),
                 ],
               ),
             ),

@@ -223,7 +223,10 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
                     isComplete: detail.isComplete,
                   ),
                 ),
-                _Section(title: 'Datos', child: _Info(detail: detail)),
+                _Section(
+                  title: 'Datos',
+                  child: _Info(detail: detail),
+                ),
                 _Section(
                   title: 'Juegos',
                   child: _Games(
@@ -390,9 +393,7 @@ class _HeaderState extends State<_Header> {
               if (formName != null)
                 Text(
                   formName,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: Colors.black54,
-                  ),
+                  style: textTheme.titleSmall?.copyWith(color: Colors.black54),
                 ),
               const SizedBox(height: 8),
               Wrap(
