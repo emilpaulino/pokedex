@@ -2,16 +2,7 @@ import '../entities/pokemon_detail.dart';
 import '../entities/pokemon_type.dart';
 import '../entities/type_efficacy.dart';
 
-/// Calcula cuánto daño le hace cada tipo atacante a un Pokémon con los tipos
-/// [defendingTypeIds] (RF-DET-06).
-///
-/// Con dos tipos, los factores se multiplican: ×2 por ×2 = ×4; ×2 por ×0.5
-/// = ×1 (neutral); si uno es ×0, el total es ×0.
-///
-/// Devuelve solo los que no son neutrales, del que más daño hace al que
-/// menos, o null si falta la tabla de alguno de los tipos (sin Internet y
-/// sin haberla descargado nunca). Es una función pura: solo depende de lo
-/// que recibe, así que se prueba sin base ni Internet.
+
 List<PokemonMatchup>? calculateMatchups(
   List<int> defendingTypeIds,
   List<TypeEfficacy> efficacies,

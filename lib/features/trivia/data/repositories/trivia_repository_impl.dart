@@ -21,14 +21,8 @@ class TriviaRepositoryImpl implements TriviaRepository {
   final TriviaLocalDataSource _local;
   final PokemonRepository _pokemon;
   final bool Function() _isOnline;
-
-  /// Si la imagen de esa dirección está en la caché del teléfono.
   final Future<bool> Function(String url) _isImageCached;
-
   final _random = Random();
-
-  /// Con Internet se piden a la API varios más de los que hacen falta, para
-  /// tener nombres para las opciones incorrectas.
   static const _onlineCandidatesPerQuestion = 4;
 
   @override
@@ -53,7 +47,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
       );
     }
 
-    // Sin Internet: solo sirven los que tienen la imagen guardada.
+    // Sin internet solo sirven los que tienen la imagen guardada.
     final page = await _pokemon.getPokemonsByIds(ids);
     final withImage = <Pokemon>[];
     for (final pokemon in page.pokemons) {

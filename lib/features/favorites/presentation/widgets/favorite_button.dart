@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme.dart';
 import '../providers/favorites_providers.dart';
 
-/// El corazón para marcar o desmarcar un favorito, con una animación al
-/// cambiar (RF-COM-03). Se usa en la tarjeta y en el detalle.
 class FavoriteButton extends ConsumerWidget {
   const FavoriteButton({
     super.key,
@@ -14,13 +12,10 @@ class FavoriteButton extends ConsumerWidget {
   });
 
   final int pokemonId;
-
-  /// Si al marcarlo con Internet se descarga su detalle (RF-FAV-03).
   final bool downloadDetail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Solo se redibuja cuando cambia si ESTE Pokémon es favorito.
     final isFavorite = ref.watch(
       favoriteIdsProvider.select(
         (ids) => ids.value?.contains(pokemonId) ?? false,
@@ -50,7 +45,6 @@ class FavoriteButton extends ConsumerWidget {
         ),
         child: Icon(
           isFavorite ? Icons.favorite : Icons.favorite_border,
-          // La clave distinta hace que AnimatedSwitcher anime el cambio.
           key: ValueKey(isFavorite),
           color: isFavorite ? favoriteColor : Colors.black54,
         ),

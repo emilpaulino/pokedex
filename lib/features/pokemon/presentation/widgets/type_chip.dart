@@ -14,9 +14,6 @@ class TypeChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final language = ref.watch(appLanguageProvider);
-
-    // El color se busca por el nombre interno («fire»), que no cambia con el
-    // idioma. El nombre traducido solo se usa para mostrar.
     final color = pokemonTypeColors[type.name] ?? cardFallbackColor;
 
     return Container(

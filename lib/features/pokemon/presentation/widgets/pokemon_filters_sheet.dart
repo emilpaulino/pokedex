@@ -8,7 +8,6 @@ import '../../domain/repositories/pokemon_repository.dart';
 import '../providers/pokemon_filters_provider.dart';
 import '../utils/formatters.dart';
 
-/// Hoja inferior con el orden y los filtros por tipo y generación.
 class PokemonFiltersSheet extends ConsumerWidget {
   const PokemonFiltersSheet({super.key});
 
@@ -18,7 +17,7 @@ class PokemonFiltersSheet extends ConsumerWidget {
     final filters = ref.watch(pokemonFiltersProvider);
     final notifier = ref.read(pokemonFiltersProvider.notifier);
 
-    // Tipos y generaciones guardados en la base (los llena el sync).
+    // Tipos y generaciones guardados en la bd
     final options = ref.watch(filterOptionsProvider).value;
     final types = options?.types ?? const <PokemonType>[];
     final generations = options?.generations ?? const <int>[];
@@ -26,8 +25,6 @@ class PokemonFiltersSheet extends ConsumerWidget {
     final sectionStyle = Theme.of(context).textTheme.titleSmall
         ?.copyWith(fontWeight: FontWeight.bold);
 
-    // Mismo estilo que la hoja de juegos del detalle: título, botón de
-    // cerrar arriba y el contenido desplazable debajo.
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -137,7 +134,7 @@ class PokemonFiltersSheet extends ConsumerWidget {
   }
 }
 
-/// Se muestra mientras la base no tiene tipos o generaciones guardados.
+// Se muestra mientras la base no tiene tipos o generaciones guardados.
 class _NoOptions extends StatelessWidget {
   const _NoOptions();
 

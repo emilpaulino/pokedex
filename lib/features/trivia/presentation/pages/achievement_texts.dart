@@ -2,8 +2,6 @@ import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/achievement.dart';
 import '../../domain/usecases/trivia_rules.dart';
 
-/// El título y la descripción de un logro en el idioma de la app. Los
-/// umbrales salen de TriviaRules, así el texto nunca dice otro número.
 (String, String) achievementTexts(AppLocalizations l10n, Achievement a) {
   return switch (a) {
     Achievement.firstGame => (

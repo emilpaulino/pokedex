@@ -16,16 +16,10 @@ final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
   return FavoritesRepositoryImpl(ref.watch(favoritesLocalDataSourceProvider));
 });
 
-/// Los ids de los favoritos, el más reciente primero. Lo escuchan el corazón
-/// de las tarjetas y del detalle, y la página de favoritos: al marcar uno,
-/// todos se actualizan solos (RF-FAV-04).
 final favoriteIdsProvider = StreamProvider<List<int>>((ref) {
   return ref.watch(favoritesRepositoryProvider).watchFavoriteIds();
 });
 
-/// Los Pokémon favoritos en el orden en que se marcaron. Con Internet vienen
-/// de la API y sin Internet de la base, igual que la lista. Se recalcula al
-/// marcar o desmarcar, y al cambiar la conexión.
 final favoritePokemonsProvider = FutureProvider<PokemonPage>((ref) async {
   ref.watch(
     connectionMonitorProvider.select((s) => s == ConnectionStatus.online),
@@ -38,11 +32,6 @@ class FavoritesController extends Notifier<void> {
   @override
   void build() {}
 
-  /// Marca o desmarca un favorito. Devuelve false si no se pudo guardar.
-  ///
-  /// Al marcarlo con Internet, pide también su detalle, que se guarda en la
-  /// base, para que el favorito se vea completo sin conexión (RF-FAV-03).
-  /// Desde el detalle no hace falta: ya se descargó al abrirlo.
   Future<bool> toggle(int pokemonId, {bool downloadDetail = true}) async {
     final repository = ref.read(favoritesRepositoryProvider);
     final ids = ref.read(favoriteIdsProvider).value ?? const <int>[];

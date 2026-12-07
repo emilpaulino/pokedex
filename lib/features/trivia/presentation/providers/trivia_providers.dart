@@ -21,14 +21,14 @@ final triviaRepositoryProvider = Provider<TriviaRepository>((ref) {
   );
 });
 
-/// Las 10 mejores partidas (RF-TRV-03).
+/// Las 10 mejores partidas
 final triviaRankingProvider = FutureProvider.autoDispose<List<TriviaRecord>>((
   ref,
 ) {
   return ref.watch(triviaRepositoryProvider).getRanking();
 });
 
-/// Los logros ya desbloqueados (RF-TRV-04).
+/// Los logros ya desbloqueados
 final unlockedAchievementsProvider =
     FutureProvider.autoDispose<Set<Achievement>>((ref) {
       return ref.watch(triviaRepositoryProvider).getUnlockedAchievements();

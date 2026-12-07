@@ -12,7 +12,6 @@ import 'trivia_providers.dart';
 
 enum TriviaStatus { loading, notEnoughData, error, playing, finished }
 
-/// El estado de una partida.
 class TriviaGameState {
   const TriviaGameState({
     this.status = TriviaStatus.loading,
@@ -34,16 +33,16 @@ class TriviaGameState {
   final int correctAnswers;
   final int secondsLeft;
 
-  /// Si la pregunta actual ya se respondió (o se acabó el tiempo).
+  /// Si la pregunta actual ya se respondió o se acabó el tiempo
   final bool answered;
 
-  /// La opción elegida. Null con la pregunta respondida: se acabó el tiempo.
+  /// La opción elegida
   final String? selected;
 
-  /// Cuántos Pokémon con imagen hay (para el mensaje de datos insuficientes).
+  /// Cuántos Pokémon con imagen hay
   final int availablePokemon;
 
-  /// Los logros que se desbloquearon al terminar.
+  /// Los logros que se desbloquearon al terminar
   final Set<Achievement> newAchievements;
 
   TriviaQuestion get question => questions[index];
@@ -76,8 +75,8 @@ class TriviaGameState {
   }
 }
 
-/// Lleva una partida: prepara las preguntas, cuenta el tiempo, suma los
-/// puntos y al final guarda la partida y los logros.
+/// Prepara las preguntas, cuenta el tiempo, suma los  puntos y al final guarda
+/// la partida y los logros.
 class TriviaGameController extends Notifier<TriviaGameState> {
   final _random = Random();
   final _answers = <TriviaAnswer>[];
@@ -91,7 +90,7 @@ class TriviaGameController extends Notifier<TriviaGameState> {
     return const TriviaGameState();
   }
 
-  /// Prepara una partida nueva.
+  /// Prepara una partida nueva
   Future<void> start() async {
     _timer?.cancel();
     _answers.clear();

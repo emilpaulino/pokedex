@@ -8,13 +8,8 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../utils/formatters.dart';
 import '../widgets/pokemon_share_card.dart';
 
-/// Vista previa de la Pokémon Card y el botón para compartirla como imagen
-/// (RF-COM-01, RF-DET-10). Funciona sin Internet: los datos son los del
-/// detalle y la imagen sale de la caché.
 class PokemonCardPage extends StatefulWidget {
   const PokemonCardPage({super.key, required this.detail});
-
-  /// El detalle que se estaba viendo (la forma elegida incluida).
   final PokemonDetail detail;
 
   @override
@@ -31,8 +26,6 @@ class _PokemonCardPageState extends State<PokemonCardPage> {
     final pokemon = widget.detail.pokemon;
 
     try {
-      // RepaintBoundary pinta la tarjeta en su propia capa; toImage la
-      // convierte en imagen a 3× para que se vea nítida.
       final boundary =
           _cardKey.currentContext!.findRenderObject()! as RenderRepaintBoundary;
       final image = await boundary.toImage(pixelRatio: 3);

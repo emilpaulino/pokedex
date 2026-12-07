@@ -7,7 +7,6 @@ import '../../../pokemon/presentation/pages/pokemon_detail_page.dart';
 import '../../../pokemon/presentation/widgets/pokemon_card.dart';
 import '../providers/favorites_providers.dart';
 
-/// Los favoritos, del más reciente al más antiguo (RF-FAV-02).
 class FavoritesPage extends ConsumerWidget {
   const FavoritesPage({super.key});
 
@@ -33,7 +32,6 @@ class FavoritesPage extends ConsumerWidget {
         ],
       ),
       body: favorites.when(
-        // Al marcar o desmarcar, se sigue viendo la lista anterior.
         skipLoadingOnReload: true,
         data: (page) {
           if (page.pokemons.isEmpty) return const _EmptyFavorites();
@@ -71,7 +69,7 @@ class FavoritesPage extends ConsumerWidget {
   }
 }
 
-/// Estado vacío: explica cómo agregar un favorito (PA-15).
+// Estado vacío
 class _EmptyFavorites extends StatelessWidget {
   const _EmptyFavorites();
 

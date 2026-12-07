@@ -11,7 +11,6 @@ import '../providers/trivia_providers.dart';
 import 'achievement_texts.dart';
 import 'trivia_game_page.dart';
 
-/// Inicio de la trivia: reglas, botón de jugar, ranking y logros.
 class TriviaHomePage extends ConsumerWidget {
   const TriviaHomePage({super.key});
 
@@ -128,8 +127,6 @@ String _formatDate(DateTime date) {
   return '${two(date.day)}/${two(date.month)}/${date.year}';
 }
 
-/// Un logro: con color y trofeo si está desbloqueado, en gris con candado si
-/// no. El estado también va en texto para el lector de pantalla.
 class _AchievementTile extends StatelessWidget {
   const _AchievementTile({required this.achievement, required this.unlocked});
 

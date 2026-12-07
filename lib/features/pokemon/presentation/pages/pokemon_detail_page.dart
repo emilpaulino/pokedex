@@ -32,11 +32,9 @@ class PokemonDetailPage extends ConsumerStatefulWidget {
 }
 
 class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
-  /// La forma elegida en el selector. Empieza en la de la tarjeta.
+  /// La forma elegida en el selector
   late int _selectedId = widget.pokemonId;
 
-  /// El detalle que se veía antes de elegir otra forma. Se sigue mostrando
-  /// mientras llega el de la forma nueva, en vez de la pantalla de carga.
   PokemonDetail? _previous;
 
   void _selectForm(int id, PokemonDetail? current) {
@@ -176,15 +174,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
         pokemonTypeColors[detail.pokemon.primaryType?.name] ??
         cardFallbackColor;
 
-    return DefaultTabController(
-      length: 4,
-      child: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverToBoxAdapter(child: header),
-          SliverPersistentHeader(
-            pinned: true,
-            delegate: _TabBarHeader(
-              TabBar(
+    final tabBar = TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -203,11 +193,8 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
                   Tab(text: 'Evoluciones'),
                   Tab(text: 'Movimientos'),
                 ],
-              ),
-            ),
-          ),
-        ],
-        body: TabBarView(
+              );
+    final tabViews = TabBarView(
           children: [
             _TabList(
               key: const PageStorageKey('info'),
@@ -260,7 +247,21 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
               detail: detail,
             ),
           ],
-        ),
+        );
+
+    // El encabezado se desplaza hacia arriba y las pestañas quedan fijas
+    // debajo de la barra.
+    return DefaultTabController(
+      length: 4,
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverToBoxAdapter(child: header),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _TabBarHeader(tabBar),
+          ),
+        ],
+        body: tabViews,
       ),
     );
   }
@@ -586,8 +587,6 @@ class _StatRow extends StatelessWidget {
     final value = this.value;
     final fraction = value == null ? 0.0 : value / PokemonStats.max;
 
-    // Texto arriba y barra abajo, sin anchos fijos: con la letra al 200 %
-    // (RNF-ACC-04) los números no se cortan ni empujan la barra.
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
@@ -905,8 +904,7 @@ class _EvolutionRow extends StatelessWidget {
   }
 }
 
-/// La condición principal de una evolución en palabras: «Nivel 16»,
-/// «Piedra Agua», «Amistad alta · De día», «Intercambio».
+/// La condición principal de una evolución en palabras
 String _describeEvolution(PokemonEvolution evolution, String language) {
   final parts = <String>[];
 

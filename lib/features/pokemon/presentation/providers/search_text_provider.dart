@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Cuánto se espera después de la última letra antes de buscar (RF-CAT-03).
+/// Cuánto se espera después de la última letra antes de buscar
 const searchDebounce = Duration(milliseconds: 500);
 
-/// El texto del buscador, ya con la espera aplicada.
+/// El texto del buscador, ya con la espera aplicada
 class SearchTextNotifier extends Notifier<String> {
   Timer? _timer;
 

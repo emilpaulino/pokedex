@@ -10,8 +10,6 @@ import 'catalog_sync_provider.dart';
 /// Cada cuánto se sincroniza el catálogo mientras PokeAPI responde.
 const catalogSyncInterval = Duration(minutes: 10);
 
-/// Decide cuándo se sincroniza el catálogo: al abrir la app, al recuperar
-/// la conexión y de forma periódica mientras esté en línea y en pantalla.
 final catalogSyncPolicyProvider = Provider<void>((ref) {
   Timer? timer;
 

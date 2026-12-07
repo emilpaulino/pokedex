@@ -26,7 +26,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
   final PokemonCatalogSync _sync;
   final bool Function() _isOnline;
 
-  /// Cuántos Pokémon se piden a la API en cada página.
+  /// Cuántos Pokémon se piden a la API en cada página
   static const pageSize = 50;
 
   @override
@@ -71,8 +71,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
     );
   }
 
-  /// Guarda en la base lo que llegó de la API, para usarlo sin Internet.
-  /// Si no se puede guardar, igual se muestra lo que llegó de la API.
+  /// Guarda en la bd lo que llegó de la API para poder usarlo sin Internet
   Future<void> _saveLocally(List<PokemonDto> dtos) async {
     try {
       await _local.savePokemonPage(dtos, DateTime.now());
@@ -160,7 +159,6 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// por id; los favoritos van del más reciente al más antiguo.
   static List<Pokemon> _inOrder(List<int> ids, Iterable<Pokemon> pokemons) {
     final byId = {for (final pokemon in pokemons) pokemon.id: pokemon};
-    // `?` agrega el elemento solo si no es null (un id que no llegó).
     return [for (final id in ids) ?byId[id]];
   }
 

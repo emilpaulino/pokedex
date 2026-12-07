@@ -14,8 +14,7 @@ class PokemonStats {
     this.total,
   });
 
-  /// El valor más alto que puede tener una estadística base en los juegos.
-  /// Sirve para calcular el porcentaje de cada barra.
+  /// El valor más alto que puede tener una estadística base en los juegos
   static const max = 255;
 
   final int? hp;

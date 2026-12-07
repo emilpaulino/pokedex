@@ -52,14 +52,7 @@ abstract class PokemonRepository {
   });
 
   Future<PokemonDetailResult> getPokemonDetail(int id);
-
-  /// Los Pokémon con esos ids (pueden ser formas), en el mismo orden de la
-  /// lista. Con Internet vienen de la API y se guardan; sin Internet o si la
-  /// API falla, de la base. Para los favoritos.
   Future<PokemonPage> getPokemonsByIds(List<int> ids);
-
-  /// Los ids de las formas normales guardadas en la base (el catálogo). La
-  /// trivia elige de aquí al azar.
   Future<List<int>> getDefaultPokemonIds();
   Future<List<PokemonType>> getTypes();
   Future<List<int>> getGenerations();

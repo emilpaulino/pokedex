@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-/// Lo que es igual para todas las formas de un Pokémon.
+/// Lo que es igual para todas las formas de un Pokémon
 @DataClassName('PokemonSpeciesRow')
 @TableIndex(name: 'idx_species_display_name', columns: {#displayName})
 @TableIndex(name: 'idx_species_generation', columns: {#generationId})
@@ -18,7 +18,7 @@ class PokemonSpecies extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Cada forma concreta de un Pokémon (Vulpix, Vulpix de Alola...).
+/// Cada forma concreta de un Pokémon
 @DataClassName('PokemonRow')
 @TableIndex(name: 'idx_pokemon_species', columns: {#speciesId})
 @TableIndex(name: 'idx_pokemon_base_stat_total', columns: {#baseStatTotal})
@@ -145,12 +145,12 @@ class SpeciesEggGroups extends Table {
   Set<Column> get primaryKey => {speciesId, eggGroupId};
 }
 
-/// Grupos de juegos (red-blue, sword-shield...). Los movimientos cambian por grupo.
+/// Grupos de juegos
 @DataClassName('VersionGroupRow')
 class VersionGroups extends Table {
   IntColumn get id => integer()();
   TextColumn get name => text()();
-  IntColumn get sortOrder => integer()(); // orden de salida (campo order)
+  IntColumn get sortOrder => integer()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -166,7 +166,7 @@ class Moves extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// Qué movimientos aprende cada forma, en qué juego, cómo y a qué nivel.
+/// Qué movimientos aprende cada forma, en qué juego, cómo y a qué nivel
 @DataClassName('PokemonMoveRow')
 @TableIndex(
   name: 'idx_pokemon_moves_version',
@@ -177,8 +177,8 @@ class PokemonMoves extends Table {
       integer().references(Pokemons, #id, onDelete: KeyAction.cascade)();
   IntColumn get moveId => integer().references(Moves, #id)();
   IntColumn get versionGroupId => integer().references(VersionGroups, #id)();
-  TextColumn get learnMethod => text()(); // level-up, machine, tutor, egg...
-  IntColumn get level => integer()(); // 0 si no se aprende por nivel
+  TextColumn get learnMethod => text()();
+  IntColumn get level => integer()();
 
   @override
   Set<Column> get primaryKey => {
@@ -190,7 +190,7 @@ class PokemonMoves extends Table {
   };
 }
 
-/// Juegos en los que aparece cada forma.
+/// Juegos en los que aparece cada forma
 @DataClassName('PokemonGameRow')
 class PokemonGames extends Table {
   IntColumn get pokemonId =>
@@ -202,7 +202,7 @@ class PokemonGames extends Table {
   Set<Column> get primaryKey => {pokemonId, gameName};
 }
 
-/// Cuánto daño hace un tipo atacante a un tipo defensor (en porcentaje).
+/// Cuánto daño hace un tipo atacante a un tipo defensor en porciento
 @DataClassName('TypeEfficacyRow')
 class TypeEfficacies extends Table {
   @ReferenceName('attackEfficacies')
@@ -215,7 +215,7 @@ class TypeEfficacies extends Table {
   Set<Column> get primaryKey => {attackingTypeId, defendingTypeId};
 }
 
-/// Preferencias del usuario que se recuerdan entre sesiones (filtros, orden...).
+/// Preferencias del usuario que se recuerdan entre sesiones
 @DataClassName('AppSettingRow')
 class AppSettings extends Table {
   TextColumn get key => text()();
@@ -250,7 +250,7 @@ class TriviaAnswers extends Table {
 /// Logros desbloqueados. Las reglas de cada logro están en el código.
 @DataClassName('AchievementRow')
 class Achievements extends Table {
-  TextColumn get id => text()(); // por ejemplo: first_game, perfect_game
+  TextColumn get id => text()();
   DateTimeColumn get unlockedAt => dateTime()();
 
   @override
@@ -262,7 +262,7 @@ class Achievements extends Table {
 class TypeNames extends Table {
   IntColumn get typeId =>
       integer().references(Types, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
@@ -274,7 +274,7 @@ class TypeNames extends Table {
 class AbilityNames extends Table {
   IntColumn get abilityId =>
       integer().references(Abilities, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
   TextColumn get description => text().nullable()();
 
@@ -287,7 +287,7 @@ class AbilityNames extends Table {
 class EggGroupNames extends Table {
   IntColumn get eggGroupId =>
       integer().references(EggGroups, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
@@ -299,54 +299,54 @@ class EggGroupNames extends Table {
 class PokemonFormNames extends Table {
   IntColumn get pokemonId =>
       integer().references(Pokemons, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
   Set<Column> get primaryKey => {pokemonId, languageCode};
 }
 
-/// El nombre de un objeto en cada idioma («Piedra Agua», «Water Stone»).
+/// El nombre de un objeto en cada idioma
 /// Se identifica por su nombre interno, que es lo que guarda Evolutions.
 @DataClassName('ItemNameRow')
 class ItemNames extends Table {
-  TextColumn get itemName => text()(); // «water-stone»
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get itemName => text()();
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
   Set<Column> get primaryKey => {itemName, languageCode};
 }
 
-/// El nombre de un juego en cada idioma («Rojo», «Red»).
+/// El nombre de un juego en cada idioma
 @DataClassName('GameNameRow')
 class GameNames extends Table {
-  TextColumn get gameName => text()(); // «red»
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get gameName => text()();
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
   Set<Column> get primaryKey => {gameName, languageCode};
 }
 
-/// El nombre de un movimiento en cada idioma («Placaje», «Tackle»).
+/// El nombre de un movimiento en cada idioma
 @DataClassName('MoveNameRow')
 class MoveNames extends Table {
   IntColumn get moveId =>
       integer().references(Moves, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override
   Set<Column> get primaryKey => {moveId, languageCode};
 }
 
-/// El nombre de un grupo de juegos en cada idioma («Rojo / Azul»).
+/// El nombre de un grupo de juegos en cada idioma
 @DataClassName('VersionGroupNameRow')
 class VersionGroupNames extends Table {
   IntColumn get versionGroupId =>
       integer().references(VersionGroups, #id, onDelete: KeyAction.cascade)();
-  TextColumn get languageCode => text()(); // «es», «en»
+  TextColumn get languageCode => text()();
   TextColumn get name => text()();
 
   @override

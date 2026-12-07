@@ -18,31 +18,13 @@ class PokemonDetailDto {
   final PokemonDto pokemon;
   final Map<int, Map<String, String>> abilityDescriptions;
   final List<EggGroupDto> eggGroups;
-
-  /// Todas las variedades de la especie, la normal primero (también la que
-  /// se está mostrando).
   final List<PokemonFormDto> forms;
-
-  /// El número de la cadena de evolución de la especie.
   final int? evolutionChainId;
-
-  /// Las especies de la cadena, cada una con cómo evoluciona desde la
-  /// anterior.
   final List<ChainSpeciesDto> chain;
-
-  /// Cuánto daño le hace cada tipo atacante a cada uno de sus tipos.
   final List<TypeEfficacyDto> efficacies;
-
-  /// Los juegos en que aparece, en orden de salida.
   final List<GameDto> games;
-
-  /// Qué movimiento aprende, en qué grupo de juegos, cómo y a qué nivel.
   final List<PokemonMoveDto> moves;
-
-  /// Cada movimiento una sola vez, con su tipo y sus nombres.
   final List<MoveDto> moveInfos;
-
-  /// Cada grupo de juegos una sola vez, con su orden y sus nombres.
   final List<VersionGroupDto> versionGroups;
 
   factory PokemonDetailDto.fromJson(Map<String, dynamic> json) {
@@ -76,7 +58,7 @@ class PokemonDetailDto {
         ChainSpeciesDto.fromJson(item as Map<String, dynamic>),
     ];
 
-    // Una lista por cada tipo del Pokémon: lo que le hace cada tipo atacante.
+    // Una lista por cada tipo del Pokémon: lo que le hace cada tipo atacante
     final efficacies = <TypeEfficacyDto>[];
     for (final item in json['typeEfficacies'] as List<dynamic>) {
       final type =
@@ -92,7 +74,7 @@ class PokemonDetailDto {
       }
     }
 
-    // El id de la versión sigue el orden de salida de los juegos.
+    // El id de la versión sigue el orden de salida de los juegos
     final games = [
       for (final item in json['pokemongameindices'] as List<dynamic>)
         GameDto.fromJson(
@@ -154,7 +136,7 @@ class EggGroupDto {
   }
 }
 
-/// Una variedad de la especie, con lo que necesita el selector de formas.
+/// Una variedad de la especie, con lo que necesita el selector de formas
 class PokemonFormDto {
   const PokemonFormDto({
     required this.id,
@@ -164,7 +146,7 @@ class PokemonFormDto {
   });
 
   final int id;
-  final String name; // nombre interno («vulpix-alola»)
+  final String name; // nombre interno
   final bool isDefault;
   final Map<String, String> names;
 
@@ -186,13 +168,12 @@ class ChainSpeciesDto {
     required this.evolution,
   });
 
-  /// Sirve también para guardar la especie si todavía no está en la base.
   final PokemonSpeciesDto species;
 
-  /// La especie de la que evoluciona (null en la primera de la cadena).
+  // La especie de la que evoluciona
   final int? evolvesFromId;
 
-  /// Cómo evoluciona desde la anterior (la forma principal, `is_default`).
+  // Cómo evoluciona desde la anterior
   final EvolutionDto? evolution;
 
   factory ChainSpeciesDto.fromJson(Map<String, dynamic> json) {
@@ -207,7 +188,7 @@ class ChainSpeciesDto {
   }
 }
 
-/// La condición principal de una evolución.
+/// La condición principal de una evolución
 class EvolutionDto {
   const EvolutionDto({
     required this.trigger,
@@ -218,11 +199,11 @@ class EvolutionDto {
     required this.itemNames,
   });
 
-  final String trigger; // level-up, use-item, trade...
+  final String trigger;
   final int? minLevel;
   final int? minHappiness;
-  final String? timeOfDay; // day, night
-  final String? itemName; // water-stone
+  final String? timeOfDay;
+  final String? itemName;
   final Map<String, String> itemNames;
 
   factory EvolutionDto.fromJson(Map<String, dynamic> json) {
@@ -234,7 +215,6 @@ class EvolutionDto {
       trigger: (trigger?['name'] as String?) ?? '',
       minLevel: json['min_level'] as int?,
       minHappiness: json['min_happiness'] as int?,
-      // La API manda "" cuando no importa la hora.
       timeOfDay: time == null || time.isEmpty ? null : time,
       itemName: item?['name'] as String?,
       itemNames: parseLocalizedNames(item?['itemnames'] as List<dynamic>?),
@@ -242,7 +222,7 @@ class EvolutionDto {
   }
 }
 
-/// Cuánto daño (en %) le hace un tipo atacante a uno de los tipos del Pokémon.
+/// Cuánto daño le hace un tipo atacante a uno de los tipos del Pokémon.
 class TypeEfficacyDto {
   const TypeEfficacyDto({
     required this.defendingTypeId,
@@ -275,7 +255,7 @@ class TypeEfficacyDto {
   }
 }
 
-/// Un juego (versión) en que aparece la forma.
+/// Un juego en que aparece la forma.
 class GameDto {
   const GameDto({
     required this.versionId,
@@ -296,7 +276,7 @@ class GameDto {
   }
 }
 
-/// Una fila de movimientos: solo ids, el método y el nivel.
+// Una fila de movimientos
 class PokemonMoveDto {
   const PokemonMoveDto({
     required this.moveId,
@@ -321,7 +301,7 @@ class PokemonMoveDto {
   }
 }
 
-/// Un movimiento con su tipo y sus nombres.
+/// Un movimiento con su tipo y sus nombres
 class MoveDto {
   const MoveDto({
     required this.id,
@@ -352,8 +332,8 @@ class MoveDto {
   }
 }
 
-/// Un grupo de juegos (red-blue). Su nombre en cada idioma se arma con los
-/// nombres de sus versiones: «Rojo / Azul».
+/// Un grupo de juegos. Su nombre en cada idioma se arma con los
+/// nombres de sus versiones
 class VersionGroupDto {
   const VersionGroupDto({
     required this.id,

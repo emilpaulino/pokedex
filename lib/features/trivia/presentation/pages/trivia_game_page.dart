@@ -9,7 +9,6 @@ import '../../domain/usecases/trivia_rules.dart';
 import '../providers/trivia_game_controller.dart';
 import 'achievement_texts.dart';
 
-/// Una partida de «¿Quién es este Pokémon?» (RF-TRV-01 y 02).
 class TriviaGamePage extends ConsumerWidget {
   const TriviaGamePage({super.key});
 

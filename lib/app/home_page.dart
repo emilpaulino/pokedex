@@ -19,19 +19,21 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // IndexedStack mantiene viva cada pestaña al cambiar: la lista no
+    // pierde su posición ni vuelve a cargar.
+    final pages = IndexedStack(
+      index: _index,
+      children: [
+        for (var i = 0; i < _pages.length; i++)
+          // Una misma tarjeta puede estar en la Pokédex y en Favoritos.
+          // Solo la pestaña visible participa en la animación Hero; si no,
+          // habría dos Hero con la misma etiqueta en la misma ruta.
+          HeroMode(enabled: i == _index, child: _pages[i]),
+      ],
+    );
+
     return Scaffold(
-      // IndexedStack mantiene viva cada pestaña al cambiar: la lista no
-      // pierde su posición ni vuelve a cargar.
-      body: IndexedStack(
-        index: _index,
-        children: [
-          for (var i = 0; i < _pages.length; i++)
-            // Una misma tarjeta puede estar en la Pokédex y en Favoritos.
-            // Solo la pestaña visible participa en la animación Hero; si no,
-            // habría dos Hero con la misma etiqueta en la misma ruta.
-            HeroMode(enabled: i == _index, child: _pages[i]),
-        ],
-      ),
+      body: pages,
       // Línea fina arriba para separar la barra del contenido.
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(

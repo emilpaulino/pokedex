@@ -80,18 +80,11 @@ const pokemonTypeColors = <String, Color>{
   'fairy': Color(0xFFEE99AC),
 };
 
-/// Texto secundario (mensajes vacíos, ayudas). Colors.grey sobre el fondo
-/// claro no llega al contraste 4.5:1 que pide RNF-ACC-02; este gris sí.
-const secondaryTextColor = Color(0xFF616161);
 
-/// Colores de acierto y fallo en la trivia
+const secondaryTextColor = Color(0xFF616161);
 const triviaCorrectColor = Color(0xFF2E7D32);
 const triviaWrongColor = Color(0xFFC62828);
-
-/// Color de los logros desbloqueados
 const achievementColor = Color(0xFFF9A825);
-
-/// Color del corazón de favoritos
 const favoriteColor = Color(0xFFE53935);
 
 /// Colores del indicador de conexión

@@ -8,7 +8,6 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../utils/formatters.dart';
 import 'type_chip.dart';
 
-/// Los métodos que pide RF-DET-05, con su texto.
 const _methods = [
   ('level-up', 'Nivel'),
   ('machine', 'MT'),
@@ -16,14 +15,8 @@ const _methods = [
   ('egg', 'Huevo'),
 ];
 
-/// Los movimientos de una forma (RF-DET-05), en la pestaña «Movimientos» del
-/// detalle: por defecto el grupo de juegos más reciente y el método por
-/// nivel; filtro por método, orden por nivel o por nombre, y una lista
-/// virtualizada (solo se construyen las filas que se ven).
 class PokemonMovesView extends ConsumerStatefulWidget {
   const PokemonMovesView({super.key, required this.detail});
-
-  /// El detalle que se está viendo (la forma elegida).
   final PokemonDetail detail;
 
   @override
@@ -31,8 +24,6 @@ class PokemonMovesView extends ConsumerStatefulWidget {
 }
 
 class _PokemonMovesViewState extends ConsumerState<PokemonMovesView> {
-  /// El grupo de juegos elegido. Null: todavía no se eligió y se usa el más
-  /// reciente.
   int? _versionGroupId;
   String _method = 'level-up';
   bool _sortByName = false;
@@ -63,8 +54,6 @@ class _PokemonMovesViewState extends ConsumerState<PokemonMovesView> {
       return const Center(child: Text('No aprende movimientos registrados.'));
     }
 
-    // El elegido, o el más reciente (la lista va del más antiguo al más
-    // reciente).
     final groupId = _versionGroupId ?? groups.last.id;
     final inGroup = [
       for (final move in detail.moves)
@@ -150,8 +139,6 @@ class _PokemonMovesViewState extends ConsumerState<PokemonMovesView> {
                     ),
                   ),
                 )
-              // ListView.builder: solo construye las filas que se ven, así
-              // que cientos de movimientos no trancan la pantalla.
               : ListView.builder(
                   itemCount: moves.length,
                   itemBuilder: (context, index) {

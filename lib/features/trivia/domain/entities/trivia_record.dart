@@ -13,10 +13,8 @@ class TriviaRecord {
   final DateTime playedAt;
 }
 
-/// Una respuesta de la partida: qué Pokémon era y si se acertó.
 class TriviaAnswer {
   const TriviaAnswer({required this.pokemonId, required this.correct});
-
   final int pokemonId;
   final bool correct;
 }

@@ -28,8 +28,7 @@ class PokemonDto {
   final List<PokemonTypeDto> types;
   final List<PokemonAbilityDto> abilities;
 
-  /// El nombre de la forma en cada idioma («Forma de Alola»). Vacío en la
-  /// forma normal.
+  /// El nombre de la forma en cada idioma
   final Map<String, String> formNames;
 
   factory PokemonDto.fromJson(Map<String, dynamic> json) {
@@ -62,7 +61,7 @@ class PokemonDto {
   }
 }
 
-/// La especie a la que pertenece la forma.
+// La especie a la que pertenece la forma.
 class PokemonSpeciesDto {
   const PokemonSpeciesDto({
     required this.id,
@@ -83,7 +82,6 @@ class PokemonSpeciesDto {
     return PokemonSpeciesDto(
       id: json['id'] as int,
       name: name,
-      // Si la API no trae el nombre oficial, se usa el nombre interno.
       displayName: officialNames.isEmpty
           ? name
           : (officialNames.first as Map<String, dynamic>)['name'] as String,

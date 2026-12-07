@@ -8,9 +8,6 @@ import '../utils/formatters.dart';
 import 'pokemon_image.dart';
 import 'type_chip.dart';
 
-/// La «Pokémon Card» (RF-COM-01): número, nombre, forma, tipos, imagen y
-/// estadísticas en una tarjeta de ancho fijo, pensada para convertirse en
-/// imagen y compartirse.
 class PokemonShareCard extends ConsumerWidget {
   const PokemonShareCard({super.key, required this.detail});
 
@@ -38,8 +35,6 @@ class PokemonShareCard extends ConsumerWidget {
       ('Velocidad', stats.speed),
     ];
 
-    // Es una imagen de tamaño fijo para compartir: no sigue la letra del
-    // teléfono, así sale igual para todos y no se corta.
     return MediaQuery.withNoTextScaling(
       child: Container(
         width: width,

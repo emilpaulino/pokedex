@@ -13,7 +13,6 @@ class FavoritesRepositoryImpl implements FavoritesRepository {
 
   @override
   Future<void> add(int pokemonId) async {
-    // Se mide para comprobar RF-FAV-04 (menos de 150 ms).
     final stopwatch = Stopwatch()..start();
     await _local.add(pokemonId, DateTime.now());
     debugPrint(
